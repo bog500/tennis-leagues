@@ -77,6 +77,8 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
   html, body { background: #fff; }
   .tn-card { break-inside: avoid; }
 }
+.dash-select { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 28px 6px 10px; appearance: none; -webkit-appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+.dash-select:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
 
 </style>
 <script src="d3.v7.min.js"></script>
@@ -194,6 +196,9 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .tn-seg-btn { font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); background: none; border: 0; border-radius: calc(var(--cds-radius) - 2px); padding: var(--cds-pad-xs) var(--cds-pad-md); cursor: pointer; }
 .tn-seg-btn[aria-pressed="true"] { background: var(--color-fg); color: var(--color-panel); }
 .tn-seg-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.tn-filtres { display: flex; align-items: center; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-md); flex-wrap: wrap; }
+.tn-filtre-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.tn-table .tn-choisi { font-weight: var(--cds-font-weight-medium); }
 .tn-csv-p { margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-caption); }
 .tn-csv { color: var(--color-fg); text-decoration: underline; text-underline-offset: 2px; }
 .tn-csv:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
@@ -360,6 +365,10 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
   <section class="tn-card" id="carte-sessions" data-embeddable>
     <h2 class="tn-h2">Toutes les sessions</h2>
     <p class="tn-note">Dans l'ordre de la feuille, scores de l'équipe A d'abord. ⚠ signale une date hors ordre, à vérifier.</p>
+    <div class="tn-filtres">
+      <label class="tn-filtre-label" for="filtre-joueur">Joueur</label>
+      <select class="dash-select" id="filtre-joueur" data-draw="filtreJoueur" data-source="joueurs" aria-label="Afficher seulement les sessions d'un joueur"></select>
+    </div>
     <div class="tn-tablewrap dash-skeleton">
       <table class="tn-table" data-source="sessions" data-row-key="no">
         <thead><tr>
@@ -906,6 +915,28 @@ dash.draw('lignesDuos', (tb) => {
   }));
 });
 
+// Liste des joueurs pour filtrer les sessions (ordre alphabétique).
+dash.draw('filtreJoueur', (sel) => {
+  const d = dash.data('joueurs');
+  const noms = d.status === 'ok' ? d.data.map((j) => j.joueur).sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' })) : [];
+  sel.replaceChildren(new Option('Tous les joueurs', ''), ...noms.map((n) => new Option(n, n)));
+  if (TN.filtreJoueur && !noms.includes(TN.filtreJoueur)) TN.filtreJoueur = null;
+  sel.value = TN.filtreJoueur ?? '';
+  sel.onchange = () => { TN.filtreJoueur = sel.value || null; dash.draw('lignesSessions'); };
+});
+
+// Une équipe, avec le joueur choisi en gras.
+TN.equipe = (r, cote) => {
+  const td = document.createElement('td');
+  const noms = [r[cote + '1'], r[cote + '2']].filter(Boolean);
+  noms.forEach((n, i) => {
+    if (i) td.appendChild(document.createTextNode(' / '));
+    if (n === TN.filtreJoueur) { const b = document.createElement('span'); b.className = 'tn-choisi'; b.textContent = n; td.appendChild(b); }
+    else td.appendChild(document.createTextNode(n));
+  });
+  return td;
+};
+
 dash.draw('lignesSessions', (tb) => {
   const d = dash.data('sessions');
   TN.finChargement(tb, d);
@@ -918,7 +949,9 @@ dash.draw('lignesSessions', (tb) => {
     if (dt && dt.cle < precedente) horsOrdre.add(r.no);
     if (dt) precedente = Math.max(precedente, dt.cle);
   }
-  tb.replaceChildren(...TN.trier('lignesSessions', d.data).map((r) => {
+  const choisi = TN.filtreJoueur;
+  const lignes = choisi ? d.data.filter((r) => [r.a1, r.a2, r.b1, r.b2].includes(choisi)) : d.data;
+  tb.replaceChildren(...TN.trier('lignesSessions', lignes).map((r) => {
     const tr = document.createElement('tr');
     const tdDate = TN.cellule(TN.dateCourte(r.date));
     if (horsOrdre.has(r.no)) {
@@ -929,7 +962,7 @@ dash.draw('lignesSessions', (tb) => {
       tdDate.appendChild(w);
     }
     tr.append(
-      TN.cellule(r.no, 'tn-num'), tdDate, TN.cellule(r.equipe_a), TN.cellule(r.equipe_b),
+      TN.cellule(r.no, 'tn-num'), tdDate, TN.equipe(r, 'a'), TN.equipe(r, 'b'),
       TN.cellule(r.set1 || '—', 'tn-num'), TN.cellule(r.set2 || '—', 'tn-num'), TN.cellule(r.partiel || '—', 'tn-num')
     );
     return tr;
