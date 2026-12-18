@@ -243,7 +243,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
   <header id="entete">
     <h1 class="tn-title">Valentino – T13 Winter Cup</h1>
     <p class="tn-desc" id="description">Ligue de tennis en double de l'hiver 2026-2027 au Tennis 13, organisée par Valentino. Les matchs en simple ne sont pas comptés.</p>
-    <p class="tn-lede" id="resume"><b data-draw="val" data-source="resume" data-field="meneur" data-row="0">—</b> mène le classement avec <b data-draw="val" data-decimales="2" data-source="resume" data-field="meneur_pct" data-row="0">—</b> % des jeux gagnés en <span data-draw="val" data-source="resume" data-field="meneur_sessions" data-row="0">—</span> sessions, et <b data-draw="val" data-source="resume" data-field="assidu" data-row="0">—</b> est le plus assidu avec <span data-draw="val" data-source="resume" data-field="assidu_sessions" data-row="0">—</span> sessions. Au classement par points, <b data-draw="val" data-source="resume" data-field="points_meneur" data-row="0">—</b> est premier avec <b data-draw="val" data-decimales="2" data-source="resume" data-field="points_meneur_pts" data-row="0">—</b> points.</p>
+    <p class="tn-lede" id="resume"><b data-draw="val" data-source="resume" data-field="meneur" data-row="0">—</b> mène le classement avec <b data-draw="val" data-decimales="2" data-source="resume" data-field="meneur_pct" data-row="0">—</b> % des jeux gagnés en <span data-draw="val" data-source="resume" data-field="meneur_sessions" data-row="0">—</span> sessions, et <b data-draw="val" data-source="resume" data-field="assidu" data-row="0">—</b> est le plus assidu avec <span data-draw="val" data-source="resume" data-field="assidu_sessions" data-row="0">—</span> sessions. Au classement par points, <b data-draw="val" data-source="resume" data-field="points_meneur" data-row="0">—</b> est premier avec <b data-draw="val" data-format="points" data-source="resume" data-field="points_meneur_pts" data-row="0">—</b> points.</p>
   </header>
 
   <section class="tn-kpis" id="chiffres">
@@ -280,7 +280,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
           <th class="tn-num" data-field="points" aria-sort="none"><button type="button" class="tn-tri">Points</button></th>
           <th class="tn-num" data-field="derniere_variation" aria-sort="none"><button type="button" class="tn-tri">Last Session</button></th>
           <th class="tn-num" data-field="sommet" aria-sort="none"><button type="button" class="tn-tri">Peak</button></th>
-          <th class="tn-num" data-field="sets" aria-sort="none"><button type="button" class="tn-tri">Full Sets Won</button></th>
+          <th class="tn-num" data-field="plus_bas" aria-sort="none"><button type="button" class="tn-tri">Lowest</button></th>
           <th class="tn-num" data-field="sessions" aria-sort="none"><button type="button" class="tn-tri">Sessions Played</button></th>
         </tr></thead>
         <tbody data-draw="lignesPoints"></tbody>
@@ -290,7 +290,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 
   <section class="tn-card" id="carte-evolution" data-embeddable>
     <h2 class="tn-h2">Évolution des points</h2>
-    <p class="tn-note">Points de chaque joueur après chaque session, dans l'ordre de la feuille. Tout le monde part à <span data-draw="val" data-source="bareme" data-field="depart" data-row="0">—</span> (ligne pointillée). Les 8 premiers du classement sont en couleur, les autres en gris. Pointez ou touchez un nom pour suivre un joueur ; pointez le graphique pour voir une session.</p>
+    <p class="tn-note">Points de chaque joueur après chaque session, dans l'ordre de la feuille. Tout le monde part à <span data-draw="val" data-format="points" data-source="bareme" data-field="depart" data-row="0">—</span> (ligne pointillée). Les 8 premiers du classement sont en couleur, les autres en gris. Pointez ou touchez un nom pour suivre un joueur ; pointez le graphique pour voir une session.</p>
     <div class="tn-evo dash-skeleton" data-draw="graphPoints" data-source="points_historique points"></div>
   </section>
 
@@ -298,13 +298,13 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
     <h2 class="tn-h2">Le système de points</h2>
     <p class="tn-note">Inspiré du classement Elo des échecs, adapté au double et au score des sets.</p>
     <ul>
-      <li><strong>Départ égal.</strong> Tout le monde commence à <span data-draw="val" data-source="bareme" data-field="depart" data-row="0">—</span> points.</li>
+      <li><strong>Départ égal.</strong> Tout le monde commence à <span data-draw="val" data-format="points" data-source="bareme" data-field="depart" data-row="0">—</span> points.</li>
       <li><strong>Force d'une équipe.</strong> C'est la moyenne des points des deux coéquipiers au début de la session. Un partenaire fort rend votre équipe favorite : vous gagnez donc moins en gagnant, et perdez plus en perdant.</li>
       <li><strong>Chance prévue.</strong> Avant chaque set, on calcule la chance de gagner de chaque équipe : <code>1 / (1 + 10^(écart de force / <span data-draw="val" data-source="bareme" data-field="echelle" data-row="0">—</span>))</code>. Deux équipes égales ont 50 % chacune ; battre des adversaires plus forts que prévu rapporte donc plus.</li>
       <li><strong>Set complet.</strong> Le gagnant reçoit <code>K × bonus × (1 − sa chance prévue)</code> et le perdant perd la même chose, avec K = <span data-draw="val" data-source="bareme" data-field="k" data-row="0">—</span>. Gagner un set rapporte donc toujours des points.</li>
       <li><strong>Bonus d'écart.</strong> +<span data-draw="val" data-source="bareme" data-field="bonus_ecart_pct" data-row="0">—</span> % par jeu d'écart au-delà du premier. Contre une équipe de même force, gagner 7-6 rapporte <span data-draw="val" data-decimales="2" data-source="bareme" data-field="gain_7_6" data-row="0">—</span> points, 7-5 ou 6-4 en rapporte <span data-draw="val" data-decimales="2" data-source="bareme" data-field="gain_7_5" data-row="0">—</span> et 6-0 en rapporte <span data-draw="val" data-decimales="2" data-source="bareme" data-field="gain_6_0" data-row="0">—</span>.</li>
       <li><strong>Set partiel.</strong> Il compte pour <span data-draw="val" data-source="bareme" data-field="poids_partiel_pct" data-row="0">—</span> % d'un set complet, sans bonus d'écart. L'équipe en avance le gagne ; une égalité vaut une demi-victoire.</li>
-      <li><strong>Équité.</strong> Les deux coéquipiers reçoivent la même variation, et ce que gagne une équipe, l'autre le perd : la moyenne du groupe reste à <span data-draw="val" data-source="bareme" data-field="depart" data-row="0">—</span>. Tous les sets d'une session utilisent les points du début de la session.</li>
+      <li><strong>Équité.</strong> Les deux coéquipiers reçoivent la même variation, et ce que gagne une équipe, l'autre le perd : la moyenne du groupe reste à <span data-draw="val" data-format="points" data-source="bareme" data-field="depart" data-row="0">—</span>. Tous les sets d'une session utilisent les points du début de la session.</li>
     </ul>
   </section>
 
@@ -506,22 +506,30 @@ dash.calc('points_historique', {
 dash.calc('points', {
   inputs: ['points_historique', 'bareme'],
   title: 'Classement par points',
-  description: "Points de chaque joueur après sa dernière session, avec sa dernière variation, son sommet et ses sets complets gagnés.",
+  description: "Points de chaque joueur après sa dernière session, avec sa dernière variation, son plus haut et son plus bas pointage, arrondis à l'unité.",
   fn: (historique, bareme) => {
     const seuil = bareme[0].seuil;
+    const depart = bareme[0].depart;
     const parJoueur = new Map();
     for (const h of historique) {
-      const t = parJoueur.get(h.joueur) ?? { joueur: h.joueur, sessions: 0, sets_gagnes: 0, sets_joues: 0, sommet: bareme[0].depart };
+      // Le plus haut et le plus bas comptent les points de départ.
+      const t = parJoueur.get(h.joueur) ?? { joueur: h.joueur, sessions: 0, sommet: depart, plus_bas: depart };
       t.sessions++;
-      t.sets_gagnes += h.sets_gagnes; t.sets_joues += h.sets_gagnes + h.sets_perdus;
       t.points = h.apres; t.derniere_variation = h.variation;
       t.sommet = Math.max(t.sommet, h.apres);
+      t.plus_bas = Math.min(t.plus_bas, h.apres);
       parJoueur.set(h.joueur, t);
     }
-    const lignes = [...parJoueur.values()].map((t) => ({ ...t, sets: `${t.sets_gagnes} / ${t.sets_joues}`, classe: t.sessions >= seuil }));
+    const lignes = [...parJoueur.values()].map((t) => ({ ...t, classe: t.sessions >= seuil }));
+    // Le rang suit les points exacts ; l'affichage est arrondi à l'unité.
     lignes.sort((x, y) => (y.classe - x.classe) || (y.points - x.points));
     let rang = 0;
-    return lignes.map((l) => ({ rang: l.classe ? ++rang : null, ...l }));
+    return lignes.map((l) => ({
+      rang: l.classe ? ++rang : null, joueur: l.joueur,
+      points: Math.round(l.points), derniere_variation: Math.round(l.derniere_variation),
+      sommet: Math.round(l.sommet), plus_bas: Math.round(l.plus_bas),
+      sessions: l.sessions, classe: l.classe
+    }));
   }
 });
 
@@ -625,6 +633,8 @@ dash.calc('resume', {
 window.TN = {
   nombre: (v, dec) => Number(v).toLocaleString('fr-CA', dec == null ? {} : { minimumFractionDigits: dec, maximumFractionDigits: dec }),
   pct: (v) => v == null ? '—' : `${TN.nombre(v, 2)} %`,
+  // Points : entiers, sans espace des milliers.
+  pts: (v) => v == null ? '—' : String(Math.round(v)).replace('-', '−'),
   mois: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
   // Les dates de la feuille sont au format MM/JJ/AAAA.
   lireDate(s) {
@@ -663,7 +673,7 @@ dash.draw('val', (el) => {
   const ligne = d.status === 'ok' && Array.isArray(d.data) ? d.data[Number(el.dataset.row ?? 0)] : null;
   const v = ligne ? ligne[el.dataset.field] : null;
   const dec = el.dataset.decimales == null ? null : Number(el.dataset.decimales);
-  el.textContent = v == null || v === '' ? '—' : (typeof v === 'number' ? TN.nombre(v, dec) : String(v));
+  el.textContent = v == null || v === '' ? '—' : (typeof v === 'number' ? (el.dataset.format === 'points' ? TN.pts(v) : TN.nombre(v, dec)) : String(v));
   TN.finChargement(el, d);
 });
 
@@ -686,7 +696,6 @@ dash.draw('lignesJoueurs', (tb) => {
 // Tri des tableaux : un état par tableau, choisi en cliquant un en-tête.
 TN.tri = {};
 TN.valeurTri = (r, champ) => {
-  if (champ === 'sets') return r.sets_gagnes;
   if (champ === 'date') { const d = TN.lireDate(r.date); return d ? d.cle : r.date; }
   return r[champ];
 };
@@ -702,6 +711,7 @@ TN.trier = (nom, lignes) => {
   });
 };
 
+TN.signePts = (v) => { if (v == null) return '—'; const n = Math.round(v); return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`; };
 TN.signe = (v) => v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${TN.nombre(Math.abs(v), 2)}`;
 
 dash.draw('lignesPoints', (tb) => {
@@ -713,10 +723,10 @@ dash.draw('lignesPoints', (tb) => {
     if (!r.classe) tr.className = 'tn-muted';
     tr.append(
       TN.cellule(r.rang ?? '–', 'tn-num'), TN.cellule(r.joueur),
-      TN.cellule(TN.nombre(r.points, 2), 'tn-num'),
-      TN.cellule(TN.signe(r.derniere_variation), 'tn-num ' + (r.derniere_variation > 0 ? 'tn-up' : r.derniere_variation < 0 ? 'tn-down' : '')),
-      TN.cellule(TN.nombre(r.sommet, 2), 'tn-num'),
-      TN.cellule(r.sets, 'tn-num'),
+      TN.cellule(TN.pts(r.points), 'tn-num'),
+      TN.cellule(TN.signePts(r.derniere_variation), 'tn-num ' + (r.derniere_variation > 0 ? 'tn-up' : r.derniere_variation < 0 ? 'tn-down' : '')),
+      TN.cellule(TN.pts(r.sommet), 'tn-num'),
+      TN.cellule(TN.pts(r.plus_bas), 'tn-num'),
       TN.cellule(TN.nombre(r.sessions), 'tn-num')
     );
     return tr;
@@ -785,7 +795,7 @@ dash.draw('graphPoints', {
     boutons.order();
     boutons.select('.tn-sw').style('background', (s) => couleurs.get(s.joueur));
     boutons.select('.tn-lg-nom').text((s) => s.joueur);
-    boutons.select('.tn-lg-pts').text((s) => TN.nombre(s.points, 2));
+    boutons.select('.tn-lg-pts').text((s) => TN.pts(s.points));
     boutons.attr('aria-pressed', (s) => etat.choisis.has(s.joueur) ? 'true' : 'false');
 
     // Dimensions.
@@ -795,14 +805,14 @@ dash.draw('graphPoints', {
     const ymax = d3.max(series, (s) => d3.max(s.pts, (p) => p.y));
     const marge = Math.max(10, (ymax - ymin) * 0.05);
     const y = d3.scaleLinear([ymin - marge, ymax + marge], [H - 34, 8]).nice();
-    const fmtY = (v) => TN.nombre(v);
+    const fmtY = (v) => TN.pts(v);
     const testeur = svg.append('text').attr('class', 'tn-axis').style('font-size', 'var(--cds-font-size-caption)');
     const largeurY = d3.max(y.ticks(6), (t) => { testeur.text(fmtY(t)); return testeur.node().getComputedTextLength(); }) || 36;
     testeur.remove();
     const gauche = largeurY + 12, droite = 12;
     const x = d3.scaleLinear([0, nbSessions], [gauche, W - droite]);
     svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
-    const tete = series.filter((s) => s.classe).slice(0, 3).map((s) => `${s.joueur} ${TN.nombre(s.points, 2)}`).join(', ');
+    const tete = series.filter((s) => s.classe).slice(0, 3).map((s) => `${s.joueur} ${TN.pts(s.points)}`).join(', ');
     svg.attr('aria-label', `Évolution des points de ${series.length} joueurs sur ${nbSessions} sessions. En tête : ${tete}.`);
 
     const couche = (nom, extra) => svg.selectAll(`g.${nom}`).data([0]).join('g').attr('class', extra ? `${nom} ${extra}` : nom);
@@ -867,7 +877,7 @@ dash.draw('graphPoints', {
       tip.appendChild(t);
       for (const h of [...lignesSession].sort((a, b) => b.variation - a.variation)) {
         const l = document.createElement('span');
-        l.textContent = `${h.joueur} : ${TN.nombre(h.apres, 2)} (${TN.signe(h.variation)})`;
+        l.textContent = `${h.joueur} : ${TN.pts(h.apres)} (${TN.signePts(h.variation)})`;
         tip.appendChild(l);
       }
       tip.hidden = false;
