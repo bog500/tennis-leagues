@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valentino – T13 Winter Cup</title>
+<meta name="description" content="Classement de la ligue de tennis en double Valentino – T13 Winter Cup, hiver 2026-2027 au Tennis 13.">
+<meta property="og:title" content="Valentino – T13 Winter Cup">
+<meta property="og:description" content="Classement de la ligue de tennis en double Valentino – T13 Winter Cup, hiver 2026-2027 au Tennis 13.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%BE%3C/text%3E%3C/svg%3E">
+<!--
+  Page statique, sans serveur d'application.
+  Pour mettre les résultats à jour : remplacez scores.csv (mêmes colonnes) dans ce dossier.
+  La copie de secours plus bas ne sert que si la page est ouverte directement depuis le disque.
+-->
+<style>
+:root {
+  color-scheme: light;
+  --color-fg: #191919;
+  --color-fg-muted: #666666;
+  --color-bg: #f9f9f9;
+  --color-panel: #ffffff;
+  --color-border-line: rgba(11, 11, 11, 0.10);
+  --color-ok: #006c10;
+  --color-warn: #a86400;
+  --color-bad: #c42f30;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --cds-font-size-caption: 12px;
+  --cds-font-size-body: 14px;
+  --cds-font-size-heading: 17px;
+  --cds-font-size-title: 28px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 20px; --cds-pad-xl: 32px;
+  --cds-radius: 8px;
+  --cds-text-secondary: #666666;
+  --cds-chart-muted: #c2c2c2;
+  --cds-chart-grid: #e7e7e7;
+  --cds-chart-axis: #c2c2c2;
+  --cds-chart-reference: #999999;
+  --cds-surface-popover: #ffffff;
+  --cds-border: rgba(11, 11, 11, 0.12);
+  --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600;
+  --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-fg: #efefef;
+    --color-fg-muted: #9c9c9c;
+    --color-bg: #0b0b0b;
+    --color-panel: #191919;
+    --color-border-line: rgba(255, 255, 255, 0.10);
+    --color-ok: #53c556;
+    --color-warn: #fbb315;
+    --color-bad: #eb6263;
+    --cds-text-secondary: #9c9c9c;
+    --cds-chart-muted: #555555;
+    --cds-chart-grid: #303030;
+    --cds-chart-axis: #474747;
+    --cds-chart-reference: #777777;
+    --cds-surface-popover: #232323;
+    --cds-border: rgba(255, 255, 255, 0.14);
+    --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.5);
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+    --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); }
+#dash-root { max-width: 1100px; margin: 0 auto; padding: 32px 16px 48px; }
+.dash-skeleton { opacity: 0.35; }
+.tn-pied { margin-top: var(--cds-gap-xl); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+@media print {
+  html, body { background: #fff; }
+  .tn-card { break-inside: avoid; }
+}
+
+</style>
+<script src="d3.v7.min.js"></script>
+<script>
+/* Petit moteur sans serveur : charge scores.csv, calcule et dessine la page. */
+(function () {
+  'use strict';
+  const sources = {};
+  const calcs = {};
+  const cache = {};
+  const dessins = [];
+  const montes = new WeakMap();
+
+  const dash = {
+    colors: ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)', 'var(--c7)', 'var(--c8)'],
+    calc(id, def) { calcs[id] = def; },
+    data(id) {
+      if (sources[id]) return sources[id];
+      const def = calcs[id];
+      if (!def) return { status: 'missing', data: [] };
+      if (cache[id]) return cache[id];
+      const entrees = def.inputs.map((i) => dash.data(i));
+      const bloque = entrees.find((e) => e.status !== 'ok');
+      if (bloque) return { status: bloque.status, data: null };
+      try {
+        cache[id] = { status: 'ok', data: def.fn(...entrees.map((e) => e.data)) };
+      } catch (err) {
+        console.error(`Calcul « ${id} » :`, err);
+        cache[id] = { status: 'error', data: null, message: String(err) };
+      }
+      return cache[id];
+    },
+    draw(nom, spec) { if (spec === undefined) { toutDessiner(nom); return; } dessins.push({ nom, spec }); },
+    onData() {}, refresh() {}, params: () => ({}), setParams() {}, resetParams() {}, setLink() {}
+  };
+  window.dash = dash;
+
+  function toutDessiner(seul) {
+    for (const { nom, spec } of dessins) {
+      if (seul && nom !== seul) continue;
+      for (const el of document.querySelectorAll(`[data-draw="${nom}"]`)) {
+        try {
+          if (typeof spec === 'function') { spec(el); continue; }
+          if (!montes.has(el)) { el.replaceChildren(); montes.set(el, spec.mount ? spec.mount(el) : undefined); }
+          if (spec.update) spec.update(el, montes.get(el));
+        } catch (err) {
+          console.error(`Dessin « ${nom} » :`, err);
+        }
+      }
+    }
+  }
+
+  function lireCsv(texte) {
+    return d3.csvParse(texte.trim(), (ligne) => {
+      const r = {};
+      for (const [k, v] of Object.entries(ligne)) r[k] = v === '' ? null : v;
+      return r;
+    });
+  }
+
+  async function charger() {
+    sources.scores = { status: 'loading', data: [] };
+    let texte = null;
+    try {
+      const rep = await fetch('scores.csv', { cache: 'no-cache' });
+      if (rep.ok) texte = await rep.text();
+    } catch (err) { /* ouvert depuis le disque : on prend la copie intégrée */ }
+    if (texte == null) {
+      const secours = document.getElementById('scores-secours');
+      texte = secours ? secours.textContent : null;
+      if (texte) console.warn('scores.csv introuvable : utilisation de la copie intégrée à la page.');
+    }
+    sources.scores = texte ? { status: 'ok', data: lireCsv(texte) } : { status: 'error', data: [] };
+    for (const k of Object.keys(cache)) delete cache[k];
+    toutDessiner();
+  }
+
+  let largeur = 0, prevu = false;
+  new ResizeObserver(() => {
+    const l = document.documentElement.clientWidth;
+    if (l === largeur || prevu) return;
+    largeur = l; prevu = true;
+    requestAnimationFrame(() => { prevu = false; if (sources.scores && sources.scores.status === 'ok') toutDessiner(); });
+  }).observe(document.documentElement);
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', charger);
+  else charger();
+})();
+
+</script>
+</head>
+<body>
+<main id="dash-root">
+<style>
+.tn { display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.tn-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.tn-desc { font-size: var(--cds-font-size-body); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 60ch; line-height: 1.5; }
+.tn-lede { font-size: var(--cds-font-size-body); margin: var(--cds-gap-sm) 0 0; max-width: 60ch; line-height: 1.5; }
+.tn-lede b { font-weight: var(--cds-font-weight-medium); }
+.tn-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-md); }
+.tn-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.tn-kpi-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.tn-kpi-row { display: flex; align-items: center; gap: var(--cds-gap-sm); margin-top: var(--cds-gap-xs); }
+.tn-kpi-ic { flex: none; width: 36px; height: 36px; padding: 7px; border-radius: 50%; background: var(--color-bg); border: 1px solid var(--color-border-line); fill: none; stroke: var(--color-fg-muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; }
+.tn-kpi-ic .tn-cordes { stroke-width: 0.9; }
+.tn-kpi-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; font-variant-numeric: tabular-nums; min-height: 1.2em; line-height: 1.1; }
+.tn-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.tn-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 var(--cds-gap-md); }
+.tn-chart { position: relative; min-height: 220px; }
+.tn-chart svg { display: block; width: 100%; overflow: visible; }
+.tn-chart .tn-name, .tn-chart .tn-val, .tn-chart .tn-ref-label { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); }
+.tn-chart .tn-name { fill: var(--color-fg); }
+.tn-chart .tn-hit { fill: transparent; }
+.tn-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; margin-bottom: var(--cds-gap-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.tn-seg-btn { font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); background: none; border: 0; border-radius: calc(var(--cds-radius) - 2px); padding: var(--cds-pad-xs) var(--cds-pad-md); cursor: pointer; }
+.tn-seg-btn[aria-pressed="true"] { background: var(--color-fg); color: var(--color-panel); }
+.tn-seg-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.tn-csv-p { margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-caption); }
+.tn-csv { color: var(--color-fg); text-decoration: underline; text-underline-offset: 2px; }
+.tn-csv:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.tn-msg { font-size: var(--cds-font-size-body); color: var(--color-fg-muted); margin: 0; }
+.tn-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+.tn-tip strong { display: block; font-weight: var(--cds-font-weight-medium); margin-bottom: 2px; }
+.tn-tip span { display: block; color: var(--cds-text-secondary); }
+.tn-tablewrap { overflow-x: auto; min-height: 120px; }
+.tn-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+.tn-table th { text-align: left; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.tn-table th .tn-tri { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; white-space: nowrap; }
+.tn-table th .tn-tri::after { content: "▼"; display: inline-block; width: 1em; margin-left: 2px; font-size: 9px; opacity: 0; }
+.tn-table th .tn-tri:hover::after, .tn-table th .tn-tri:focus-visible::after { opacity: 0.45; }
+.tn-table th[aria-sort="ascending"], .tn-table th[aria-sort="descending"] { color: var(--color-fg); }
+.tn-table th[aria-sort="ascending"] .tn-tri::after { content: "▲"; opacity: 1; }
+.tn-table th[aria-sort="descending"] .tn-tri::after { content: "▼"; opacity: 1; }
+.tn-table th .tn-tri:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 2px; }
+.tn-table td { padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.tn-table .tn-num { text-align: right; }
+.tn-table tr.tn-muted td { color: var(--color-fg-muted); }
+.tn-warn { color: var(--color-warn); margin-left: var(--cds-gap-xs); }
+.tn-up { color: var(--color-ok); }
+.tn-down { color: var(--color-bad); }
+.tn-section-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); margin: var(--cds-gap-md) 0 0; }
+.tn-evo { position: relative; min-height: 360px; }
+.tn-evo svg { display: block; width: 100%; overflow: visible; }
+.tn-evo .tn-axis text { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); font-family: var(--font-anthropic-sans); }
+.tn-evo .tn-axis path, .tn-evo .tn-axis line { stroke: var(--cds-chart-axis); }
+.tn-evo .tn-grid line { stroke: var(--cds-chart-grid); }
+.tn-evo .tn-axis-title { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); }
+.tn-evo .tn-line { fill: none; stroke-width: 1.75; stroke-linejoin: round; transition: opacity 0.15s, stroke-width 0.15s; }
+.tn-evo .tn-guide { stroke: var(--cds-chart-reference); }
+.tn-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-sm); margin-bottom: var(--cds-gap-md); }
+.tn-legend button { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: none; border: 1px solid transparent; border-radius: var(--cds-radius); padding: 2px var(--cds-pad-xs); cursor: pointer; }
+.tn-legend button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+.tn-legend button[aria-pressed="true"] { text-decoration: underline; border-color: var(--color-border-line); }
+.tn-legend .tn-sw { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+.tn-legend .tn-lg-pts { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.tn-systeme ul { margin: 0; padding-left: 1.2em; font-size: var(--cds-font-size-body); line-height: 1.55; }
+.tn-systeme li + li { margin-top: var(--cds-gap-xs); }
+.tn-systeme code { font-family: inherit; white-space: nowrap; }
+.tn-details summary { cursor: pointer; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.tn-details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; font-size: var(--cds-font-size-body); line-height: 1.5; }
+</style>
+
+<div class="tn">
+  <header id="entete">
+    <h1 class="tn-title">Valentino – T13 Winter Cup</h1>
+    <p class="tn-desc" id="description">Ligue de tennis en double de l'hiver 2026-2027 au Tennis 13, organisée par Valentino. Les matchs en simple ne sont pas comptés.</p>
+    <p class="tn-lede" id="resume"><b data-draw="val" data-source="resume" data-field="meneur" data-row="0">—</b> mène le classement avec <b data-draw="val" data-decimales="2" data-source="resume" data-field="meneur_pct" data-row="0">—</b> % des jeux gagnés en <span data-draw="val" data-source="resume" data-field="meneur_sessions" data-row="0">—</span> sessions, et <b data-draw="val" data-source="resume" data-field="assidu" data-row="0">—</b> est le plus assidu avec <span data-draw="val" data-source="resume" data-field="assidu_sessions" data-row="0">—</span> sessions. Au classement par points, <b data-draw="val" data-source="resume" data-field="points_meneur" data-row="0">—</b> est premier avec <b data-draw="val" data-decimales="2" data-source="resume" data-field="points_meneur_pts" data-row="0">—</b> points.</p>
+  </header>
+
+  <section class="tn-kpis" id="chiffres">
+    <div class="tn-card" id="kpi-sessions" data-embeddable>
+      <p class="tn-kpi-label">Sessions</p>
+      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="sessions" data-row="0">—</p></div>
+    </div>
+    <div class="tn-card" id="kpi-joueurs" data-embeddable>
+      <p class="tn-kpi-label">Joueurs</p>
+      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.25"/><path d="M3.5 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M16.5 14c2.4 0 4 1.9 4 4.6"/></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="joueurs" data-row="0">—</p></div>
+    </div>
+    <div class="tn-card" id="kpi-sets" data-embeddable>
+      <p class="tn-kpi-label">Sets complets</p>
+      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M5.6 6.4c2.5 1.3 4.1 3.4 4.1 5.6s-1.6 4.3-4.1 5.6M18.4 6.4c-2.5 1.3-4.1 3.4-4.1 5.6s1.6 4.3 4.1 5.6"/></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="sets_complets" data-row="0">—</p></div>
+    </div>
+    <div class="tn-card" id="kpi-partiels" data-embeddable>
+      <p class="tn-kpi-label">Sets partiels</p>
+      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.5h10M7 20.5h10"/><path d="M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5"/><path d="M10 18.5h4"/></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="sets_partiels" data-row="0">—</p></div>
+    </div>
+    <div class="tn-card" id="kpi-jeux" data-embeddable>
+      <p class="tn-kpi-label">Jeux disputés</p>
+      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="rotate(40 12 12)"><ellipse cx="12" cy="7.6" rx="4.9" ry="6.1"/><path d="M12 13.7v8.3"/><path d="M10.6 17.5h2.8" /><path class="tn-cordes" d="M10 2.6v10M14 2.6v10M7.6 5.6h8.8M7.2 9.6h9.6"/></g></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="jeux_disputes" data-row="0">—</p></div>
+    </div>
+  </section>
+
+  <section class="tn-card" id="carte-points" data-embeddable>
+    <h2 class="tn-h2">Classement par points</h2>
+    <p class="tn-note">En date de la dernière session. Chaque set rapporte des points selon la force des adversaires, celle du partenaire et l'écart de jeux (voir le système plus bas). Il faut au moins <span data-draw="val" data-source="bareme" data-field="seuil" data-row="0">—</span> sessions pour avoir un rang.</p>
+    <div class="tn-tablewrap dash-skeleton">
+      <table class="tn-table" data-source="points" data-row-key="joueur">
+        <thead><tr>
+          <th class="tn-num" data-field="rang" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Rank</button></th>
+          <th data-field="joueur" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Player</button></th>
+          <th class="tn-num" data-field="points" aria-sort="none"><button type="button" class="tn-tri">Points</button></th>
+          <th class="tn-num" data-field="derniere_variation" aria-sort="none"><button type="button" class="tn-tri">Last Session</button></th>
+          <th class="tn-num" data-field="sommet" aria-sort="none"><button type="button" class="tn-tri">Peak</button></th>
+          <th class="tn-num" data-field="sets" aria-sort="none"><button type="button" class="tn-tri">Full Sets Won</button></th>
+          <th class="tn-num" data-field="sessions" aria-sort="none"><button type="button" class="tn-tri">Sessions Played</button></th>
+        </tr></thead>
+        <tbody data-draw="lignesPoints"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tn-card" id="carte-evolution" data-embeddable>
+    <h2 class="tn-h2">Évolution des points</h2>
+    <p class="tn-note">Points de chaque joueur après chaque session, dans l'ordre de la feuille. Tout le monde part à <span data-draw="val" data-source="bareme" data-field="depart" data-row="0">—</span> (ligne pointillée). Les 8 premiers du classement sont en couleur, les autres en gris. Pointez ou touchez un nom pour suivre un joueur ; pointez le graphique pour voir une session.</p>
+    <div class="tn-evo dash-skeleton" data-draw="graphPoints" data-source="points_historique points"></div>
+  </section>
+
+  <section class="tn-card tn-systeme" id="carte-systeme" data-embeddable>
+    <h2 class="tn-h2">Le système de points</h2>
+    <p class="tn-note">Inspiré du classement Elo des échecs, adapté au double et au score des sets.</p>
+    <ul>
+      <li><strong>Départ égal.</strong> Tout le monde commence à <span data-draw="val" data-source="bareme" data-field="depart" data-row="0">—</span> points.</li>
+      <li><strong>Force d'une équipe.</strong> C'est la moyenne des points des deux coéquipiers au début de la session. Un partenaire fort rend votre équipe favorite : vous gagnez donc moins en gagnant, et perdez plus en perdant.</li>
+      <li><strong>Chance prévue.</strong> Avant chaque set, on calcule la chance de gagner de chaque équipe : <code>1 / (1 + 10^(écart de force / <span data-draw="val" data-source="bareme" data-field="echelle" data-row="0">—</span>))</code>. Deux équipes égales ont 50 % chacune ; battre des adversaires plus forts que prévu rapporte donc plus.</li>
+      <li><strong>Set complet.</strong> Le gagnant reçoit <code>K × bonus × (1 − sa chance prévue)</code> et le perdant perd la même chose, avec K = <span data-draw="val" data-source="bareme" data-field="k" data-row="0">—</span>. Gagner un set rapporte donc toujours des points.</li>
+      <li><strong>Bonus d'écart.</strong> +<span data-draw="val" data-source="bareme" data-field="bonus_ecart_pct" data-row="0">—</span> % par jeu d'écart au-delà du premier. Contre une équipe de même force, gagner 7-6 rapporte <span data-draw="val" data-decimales="2" data-source="bareme" data-field="gain_7_6" data-row="0">—</span> points, 7-5 ou 6-4 en rapporte <span data-draw="val" data-decimales="2" data-source="bareme" data-field="gain_7_5" data-row="0">—</span> et 6-0 en rapporte <span data-draw="val" data-decimales="2" data-source="bareme" data-field="gain_6_0" data-row="0">—</span>.</li>
+      <li><strong>Set partiel.</strong> Il compte pour <span data-draw="val" data-source="bareme" data-field="poids_partiel_pct" data-row="0">—</span> % d'un set complet, sans bonus d'écart. L'équipe en avance le gagne ; une égalité vaut une demi-victoire.</li>
+      <li><strong>Équité.</strong> Les deux coéquipiers reçoivent la même variation, et ce que gagne une équipe, l'autre le perd : la moyenne du groupe reste à <span data-draw="val" data-source="bareme" data-field="depart" data-row="0">—</span>. Tous les sets d'une session utilisent les points du début de la session.</li>
+    </ul>
+  </section>
+
+  <h2 class="tn-section-title" id="pourcentages">Pourcentages</h2>
+
+  <section class="tn-card" id="carte-classement" data-embeddable>
+    <h2 class="tn-h2">Classement aux pourcentages</h2>
+    <p class="tn-note">Classé par Overall Games Win%. Il faut au moins <span data-draw="val" data-source="joueurs" data-field="seuil" data-row="0">—</span> sessions pour avoir un rang ; les autres joueurs sont en gris.</p>
+    <div class="tn-tablewrap dash-skeleton">
+      <table class="tn-table" data-source="joueurs" data-row-key="joueur">
+        <thead><tr>
+          <th class="tn-num" data-field="rang" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Rank</button></th>
+          <th data-field="joueur" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Player</button></th>
+          <th class="tn-num" data-field="pct_jeux" aria-sort="none"><button type="button" class="tn-tri">Overall Games Win%</button></th>
+          <th class="tn-num" data-field="pct_sets_complets" aria-sort="none"><button type="button" class="tn-tri">Full-Set Win %</button></th>
+          <th class="tn-num" data-field="pct_sets_partiels" aria-sort="none"><button type="button" class="tn-tri">Partial-Set Win %</button></th>
+          <th class="tn-num" data-field="sessions" aria-sort="none"><button type="button" class="tn-tri">Sessions Played</button></th>
+          <th class="tn-num" data-field="jeux_joues" aria-sort="none"><button type="button" class="tn-tri">Total Games Played</button></th>
+        </tr></thead>
+        <tbody data-draw="lignesJoueurs"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tn-card" id="carte-graphique" data-embeddable>
+    <h2 class="tn-h2"><span data-vue="pct_jeux">Overall Games Win%</span><span data-vue="pct_sets_complets" hidden>Full-Set Win %</span> par joueur</h2>
+    <p class="tn-note"><span data-vue="pct_jeux">Tous les jeux comptent, sets partiels compris.</span><span data-vue="pct_sets_complets" hidden>Sets complets gagnés sur sets complets joués ; les sets partiels ne comptent pas.</span> En gris : moins de <span data-draw="val" data-source="joueurs" data-field="seuil" data-row="0">—</span> sessions.</p>
+    <div class="tn-seg" role="group" aria-label="Mesure affichée dans le graphique">
+      <button type="button" class="tn-seg-btn" data-metrique="pct_jeux" aria-pressed="true">Overall Games Win%</button>
+      <button type="button" class="tn-seg-btn" data-metrique="pct_sets_complets" aria-pressed="false">Full-Set Win %</button>
+    </div>
+    <div class="tn-chart dash-skeleton" data-draw="graphJoueurs" data-source="joueurs"></div>
+  </section>
+
+  <section class="tn-card" id="carte-duos" data-embeddable>
+    <h2 class="tn-h2">Duos</h2>
+    <p class="tn-note">Paires ayant joué au moins <span data-draw="val" data-source="duos" data-field="seuil" data-row="0">—</span> sessions ensemble.</p>
+    <div class="tn-tablewrap dash-skeleton">
+      <table class="tn-table" data-source="duos" data-row-key="duo">
+        <thead><tr>
+          <th data-field="duo" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Duo</button></th>
+          <th class="tn-num" data-field="pct_jeux" aria-sort="none"><button type="button" class="tn-tri">Overall Games Win%</button></th>
+          <th class="tn-num" data-field="pct_sets_complets" aria-sort="none"><button type="button" class="tn-tri">Full-Set Win %</button></th>
+          <th class="tn-num" data-field="pct_sets_partiels" aria-sort="none"><button type="button" class="tn-tri">Partial-Set Win %</button></th>
+          <th class="tn-num" data-field="sessions" aria-sort="none"><button type="button" class="tn-tri">Sessions Played</button></th>
+          <th class="tn-num" data-field="jeux_joues" aria-sort="none"><button type="button" class="tn-tri">Total Games Played</button></th>
+        </tr></thead>
+        <tbody data-draw="lignesDuos"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tn-card" id="carte-sessions" data-embeddable>
+    <h2 class="tn-h2">Toutes les sessions</h2>
+    <p class="tn-note">Dans l'ordre de la feuille, scores de l'équipe A d'abord. ⚠ signale une date hors ordre, à vérifier.</p>
+    <div class="tn-tablewrap dash-skeleton">
+      <table class="tn-table" data-source="sessions" data-row-key="no">
+        <thead><tr>
+          <th class="tn-num" data-field="no" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">#</button></th>
+          <th data-field="date" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Date</button></th>
+          <th data-field="equipe_a" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Équipe A</button></th>
+          <th data-field="equipe_b" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Équipe B</button></th>
+          <th class="tn-num" data-field="set1" aria-sort="none"><button type="button" class="tn-tri">Set 1</button></th>
+          <th class="tn-num" data-field="set2" aria-sort="none"><button type="button" class="tn-tri">Set 2</button></th>
+          <th class="tn-num" data-field="partiel" aria-sort="none"><button type="button" class="tn-tri">Set partiel</button></th>
+        </tr></thead>
+        <tbody data-draw="lignesSessions"></tbody>
+      </table>
+    </div>
+    <p class="tn-csv-p"><a class="tn-csv" href="scores.csv" download>Télécharger le fichier des scores (CSV)</a></p>
+  </section>
+
+  <details class="tn-details" id="calcul">
+    <summary>Comment c'est calculé</summary>
+    <ul>
+      <li>Une ligne de la feuille est une session. Il n'y a pas de gagnant de session : chaque set est compté comme un tout, gagné ou perdu.</li>
+      <li>Overall Games Win% : jeux gagnés sur jeux joués, sets partiels compris.</li>
+      <li>Full-Set Win % : sets complets gagnés sur sets complets joués.</li>
+      <li>Partial-Set Win % : sets partiels gagnés sur sets partiels joués. Un set partiel à égalité compte comme une demi-victoire.</li>
+      <li>Il faut au moins <span data-draw="val" data-source="joueurs" data-field="seuil" data-row="0">—</span> sessions pour avoir un rang. Le classement suit l'Overall Games Win%.</li>
+      <li>Seules les lignes avec 4 joueurs sont prises en compte : les matchs en simple sont ignorés.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+// Sessions : une ligne par session en double de la feuille, chaque set compté à part.
+dash.calc('sessions', {
+  inputs: ['scores'],
+  title: 'Sessions en double',
+  description: "Chaque session à 4 joueurs avec ses sets complets, son set partiel et ses jeux.",
+  fn: (scores) => {
+    const lire = (s) => { const m = String(s ?? '').trim().match(/^(\d+)\s*-\s*(\d+)$/); return m ? [Number(m[1]), Number(m[2])] : null; };
+    const nom = (s) => String(s ?? '').trim();
+    const joueurs = (r) => ({
+      a: [nom(r['Team A Player 1']), nom(r['Team A Player 2'])].filter(Boolean),
+      b: [nom(r['Team B Player 1']), nom(r['Team B Player 2'])].filter(Boolean)
+    });
+    // Les lignes qui n'ont pas 4 joueurs (matchs en simple) sont ignorées.
+    const doubles = scores.filter((r) => { const { a, b } = joueurs(r); return nom(r['Date']) && a.length === 2 && b.length === 2; });
+    return doubles.map((r, i) => {
+      const { a, b } = joueurs(r);
+      const s1 = lire(r['Full Set 1 Score']), s2 = lire(r['Full Set 2 Score']);
+      const sets = [s1, s2].filter(Boolean);
+      const p = lire(r['Partial Set Score']);
+      const texte = (s) => s ? `${s[0]}-${s[1]}` : '';
+      return {
+        no: i + 1, date: nom(r['Date']),
+        a1: a[0], a2: a[1], b1: b[0], b2: b[1],
+        equipe_a: a.join(' / '), equipe_b: b.join(' / '),
+        set1: texte(s1), set2: texte(s2), partiel: texte(p),
+        sets_joues: sets.length,
+        sets_a: sets.filter(([x, y]) => x > y).length,
+        sets_b: sets.filter(([x, y]) => y > x).length,
+        partiel_joue: p ? 1 : 0,
+        partiel_a: p ? (p[0] > p[1] ? 1 : p[0] === p[1] ? 0.5 : 0) : 0,
+        partiel_b: p ? (p[1] > p[0] ? 1 : p[0] === p[1] ? 0.5 : 0) : 0,
+        jeux_a: sets.reduce((t, s) => t + s[0], 0) + (p ? p[0] : 0),
+        jeux_b: sets.reduce((t, s) => t + s[1], 0) + (p ? p[1] : 0)
+      };
+    });
+  }
+});
+
+// Barème : les réglages du système de points, en un seul endroit.
+dash.calc('bareme', {
+  inputs: ['sessions'],
+  title: 'Barème des points',
+  description: "Réglages du système de points : départ, facteur K, échelle, bonus d'écart, poids d'un set partiel et sessions minimum pour un rang.",
+  fn: () => {
+    const depart = 1000;        // points de départ de chaque joueur
+    const k = 32;               // points en jeu par set complet
+    const echelle = 400;        // écart de force qui donne environ 91 % de chances
+    const bonus_ecart = 0.1;    // +10 % par jeu d'écart au-delà du premier
+    const poids_partiel = 0.5;  // un set partiel vaut la moitié d'un set complet
+    const seuil = 4;            // sessions minimum pour avoir un rang
+    const gainEgal = (ecart) => Math.round(100 * k * (1 + bonus_ecart * (ecart - 1)) * 0.5) / 100;
+    return [{
+      depart, k, echelle, bonus_ecart, poids_partiel, seuil,
+      bonus_ecart_pct: Math.round(bonus_ecart * 100), poids_partiel_pct: Math.round(poids_partiel * 100),
+      gain_7_6: gainEgal(1), gain_7_5: gainEgal(2), gain_6_0: gainEgal(6)
+    }];
+  }
+});
+
+// Points après chaque session : un classement de type Elo, set par set.
+dash.calc('points_historique', {
+  inputs: ['sessions', 'bareme'],
+  title: 'Points après chaque session',
+  description: "Pour chaque session et chaque joueur : chance prévue de l'équipe, points avant, variation et points après.",
+  fn: (sessions, bareme) => {
+    const b = bareme[0];
+    const lire = (t) => { const m = String(t ?? '').match(/^(\d+)-(\d+)$/); return m ? [Number(m[1]), Number(m[2])] : null; };
+    const arrondi = (v) => Math.round(100 * v) / 100;
+    const points = new Map();
+    const pts = (j) => points.get(j) ?? b.depart;
+    const lignes = [];
+    for (const s of sessions) {
+      // Force de chaque équipe = moyenne de ses deux joueurs au début de la session.
+      const forceA = (pts(s.a1) + pts(s.a2)) / 2;
+      const forceB = (pts(s.b1) + pts(s.b2)) / 2;
+      const chanceA = 1 / (1 + Math.pow(10, (forceB - forceA) / b.echelle));
+      let variationA = 0;
+      let setsA = 0, setsB = 0;
+      for (const set of [lire(s.set1), lire(s.set2)].filter(Boolean)) {
+        const [x, y] = set;
+        const gagneA = x > y ? 1 : 0;
+        if (gagneA) setsA++; else setsB++;
+        const bonus = 1 + b.bonus_ecart * (Math.max(1, Math.abs(x - y)) - 1);
+        variationA += b.k * bonus * (gagneA - chanceA);
+      }
+      const p = lire(s.partiel);
+      if (p) {
+        const resultatA = p[0] > p[1] ? 1 : p[0] === p[1] ? 0.5 : 0;
+        variationA += b.k * b.poids_partiel * (resultatA - chanceA);
+      }
+      const joueurs = [
+        [s.a1, s.a2, variationA, chanceA, setsA, setsB, s.equipe_b],
+        [s.a2, s.a1, variationA, chanceA, setsA, setsB, s.equipe_b],
+        [s.b1, s.b2, -variationA, 1 - chanceA, setsB, setsA, s.equipe_a],
+        [s.b2, s.b1, -variationA, 1 - chanceA, setsB, setsA, s.equipe_a]
+      ];
+      const avant = new Map(joueurs.map(([j]) => [j, pts(j)]));
+      for (const [joueur, partenaire, variation, chance, gagnes, perdus, adversaires] of joueurs) {
+        const apres = avant.get(joueur) + variation;
+        points.set(joueur, apres);
+        lignes.push({
+          cle: `${s.no}-${joueur}`, no: s.no, date: s.date, joueur, partenaire, adversaires,
+          chance_pct: arrondi(100 * chance), sets_gagnes: gagnes, sets_perdus: perdus,
+          avant: arrondi(avant.get(joueur)), variation: arrondi(variation), apres: arrondi(apres)
+        });
+      }
+    }
+    return lignes;
+  }
+});
+
+// Classement par points : la dernière valeur de chaque joueur.
+dash.calc('points', {
+  inputs: ['points_historique', 'bareme'],
+  title: 'Classement par points',
+  description: "Points de chaque joueur après sa dernière session, avec sa dernière variation, son sommet et ses sets complets gagnés.",
+  fn: (historique, bareme) => {
+    const seuil = bareme[0].seuil;
+    const parJoueur = new Map();
+    for (const h of historique) {
+      const t = parJoueur.get(h.joueur) ?? { joueur: h.joueur, sessions: 0, sets_gagnes: 0, sets_joues: 0, sommet: bareme[0].depart };
+      t.sessions++;
+      t.sets_gagnes += h.sets_gagnes; t.sets_joues += h.sets_gagnes + h.sets_perdus;
+      t.points = h.apres; t.derniere_variation = h.variation;
+      t.sommet = Math.max(t.sommet, h.apres);
+      parJoueur.set(h.joueur, t);
+    }
+    const lignes = [...parJoueur.values()].map((t) => ({ ...t, sets: `${t.sets_gagnes} / ${t.sets_joues}`, classe: t.sessions >= seuil }));
+    lignes.sort((x, y) => (y.classe - x.classe) || (y.points - x.points));
+    let rang = 0;
+    return lignes.map((l) => ({ rang: l.classe ? ++rang : null, ...l }));
+  }
+});
+
+// Joueurs : bilan par joueur, chaque set compté à part.
+dash.calc('joueurs', {
+  inputs: ['sessions', 'bareme'],
+  title: 'Bilan par joueur',
+  description: "% de jeux, de sets complets et de sets partiels gagnés par joueur, classés par % de jeux.",
+  fn: (sessions, bareme) => {
+    const seuil = bareme[0].seuil; // sessions minimum pour avoir un rang
+    const pct = (g, n) => n > 0 ? Math.round(10000 * g / n) / 100 : null;
+    const stats = new Map();
+    for (const s of sessions) {
+      for (const [cote, adv] of [['a', 'b'], ['b', 'a']]) {
+        for (const joueur of [s[cote + '1'], s[cote + '2']]) {
+          const t = stats.get(joueur) ?? { joueur, sessions: 0, sets_joues: 0, sets_gagnes: 0, partiels_joues: 0, partiels_gagnes: 0, jeux_gagnes: 0, jeux_joues: 0 };
+          t.sessions++;
+          t.sets_joues += s.sets_joues; t.sets_gagnes += s['sets_' + cote];
+          t.partiels_joues += s.partiel_joue; t.partiels_gagnes += s['partiel_' + cote];
+          t.jeux_gagnes += s['jeux_' + cote]; t.jeux_joues += s['jeux_' + cote] + s['jeux_' + adv];
+          stats.set(joueur, t);
+        }
+      }
+    }
+    const lignes = [...stats.values()].map((t) => ({
+      ...t,
+      ratio: t.jeux_gagnes / t.jeux_joues,
+      pct_jeux: pct(t.jeux_gagnes, t.jeux_joues),
+      pct_sets_complets: pct(t.sets_gagnes, t.sets_joues),
+      pct_sets_partiels: pct(t.partiels_gagnes, t.partiels_joues),
+      classe: t.sessions >= seuil, seuil
+    }));
+    lignes.sort((x, y) => (y.classe - x.classe) || (y.ratio - x.ratio) || (y.sessions - x.sessions));
+    let rang = 0;
+    return lignes.map(({ ratio, ...l }) => ({ rang: l.classe ? ++rang : null, ...l }));
+  }
+});
+
+// Duos : même bilan par paire de partenaires.
+dash.calc('duos', {
+  inputs: ['sessions'],
+  title: 'Bilan par duo',
+  description: "% de jeux, de sets complets et de sets partiels gagnés par paire ayant joué ensemble au moins le seuil de sessions.",
+  fn: (sessions) => {
+    const seuil = 2; // sessions minimum ensemble
+    const pct = (g, n) => n > 0 ? Math.round(10000 * g / n) / 100 : null;
+    const duos = new Map();
+    for (const s of sessions) {
+      for (const [cote, adv] of [['a', 'b'], ['b', 'a']]) {
+        const duo = [s[cote + '1'], s[cote + '2']].sort((x, y) => x.localeCompare(y, 'fr')).join(' & ');
+        const t = duos.get(duo) ?? { duo, sessions: 0, sets_joues: 0, sets_gagnes: 0, partiels_joues: 0, partiels_gagnes: 0, jeux_gagnes: 0, jeux_joues: 0 };
+        t.sessions++;
+        t.sets_joues += s.sets_joues; t.sets_gagnes += s['sets_' + cote];
+        t.partiels_joues += s.partiel_joue; t.partiels_gagnes += s['partiel_' + cote];
+        t.jeux_gagnes += s['jeux_' + cote]; t.jeux_joues += s['jeux_' + cote] + s['jeux_' + adv];
+        duos.set(duo, t);
+      }
+    }
+    return [...duos.values()]
+      .filter((t) => t.sessions >= seuil)
+      .map((t) => ({ ...t, ratio: t.jeux_gagnes / t.jeux_joues }))
+      .sort((x, y) => (y.sessions - x.sessions) || (y.ratio - x.ratio))
+      .map(({ ratio, ...t }) => ({
+        ...t,
+        pct_jeux: pct(t.jeux_gagnes, t.jeux_joues),
+        pct_sets_complets: pct(t.sets_gagnes, t.sets_joues),
+        pct_sets_partiels: pct(t.partiels_gagnes, t.partiels_joues),
+        seuil
+      }));
+  }
+});
+
+// Résumé : les chiffres du haut de page.
+dash.calc('resume', {
+  inputs: ['sessions', 'joueurs', 'points'],
+  title: 'Résumé de la saison',
+  description: "Totaux de la saison, meneur au % de jeux et meneur aux points (parmi les joueurs classés).",
+  fn: (sessions, joueurs, points) => {
+    const meneur = joueurs.find((j) => j.classe);
+    const premier = points.find((p) => p.classe);
+    const assidu = [...joueurs].sort((x, y) => y.sessions - x.sessions)[0];
+    return [{
+      sessions: sessions.length,
+      joueurs: joueurs.length,
+      sets_complets: sessions.reduce((t, s) => t + s.sets_joues, 0),
+      sets_partiels: sessions.reduce((t, s) => t + s.partiel_joue, 0),
+      jeux_disputes: sessions.reduce((t, s) => t + s.jeux_a + s.jeux_b, 0),
+      meneur: meneur ? meneur.joueur : '',
+      meneur_pct: meneur ? meneur.pct_jeux : null,
+      meneur_sessions: meneur ? meneur.sessions : null,
+      assidu: assidu ? assidu.joueur : '',
+      assidu_sessions: assidu ? assidu.sessions : null,
+      points_meneur: premier ? premier.joueur : '',
+      points_meneur_pts: premier ? premier.points : null
+    }];
+  }
+});
+</script>
+
+<script>
+window.TN = {
+  nombre: (v, dec) => Number(v).toLocaleString('fr-CA', dec == null ? {} : { minimumFractionDigits: dec, maximumFractionDigits: dec }),
+  pct: (v) => v == null ? '—' : `${TN.nombre(v, 2)} %`,
+  mois: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+  // Les dates de la feuille sont au format MM/JJ/AAAA.
+  lireDate(s) {
+    const m = String(s ?? '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    return m ? { mois: Number(m[1]), jour: Number(m[2]), cle: Number(m[3]) * 10000 + Number(m[1]) * 100 + Number(m[2]) } : null;
+  },
+  dateCourte(s) {
+    const d = TN.lireDate(s);
+    return d ? `${d.jour === 1 ? '1er' : d.jour} ${TN.mois[d.mois - 1]}` : String(s ?? '');
+  },
+  finChargement(el, d) {
+    if (d.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    const wrap = el.closest('.dash-skeleton');
+    if (wrap) wrap.classList.remove('dash-skeleton');
+  },
+  ligneEtat(tbody, d, nbCols) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = nbCols;
+    td.className = 'tn-msg';
+    td.textContent = d.status === 'error' ? 'Impossible de charger les scores.' : '—';
+    tr.appendChild(td);
+    tbody.replaceChildren(tr);
+  },
+  cellule(texte, classe) {
+    const td = document.createElement('td');
+    td.textContent = texte == null ? '' : String(texte);
+    if (classe) td.className = classe;
+    return td;
+  }
+};
+
+dash.draw('val', (el) => {
+  const d = dash.data(el.dataset.source);
+  const ligne = d.status === 'ok' && Array.isArray(d.data) ? d.data[Number(el.dataset.row ?? 0)] : null;
+  const v = ligne ? ligne[el.dataset.field] : null;
+  const dec = el.dataset.decimales == null ? null : Number(el.dataset.decimales);
+  el.textContent = v == null || v === '' ? '—' : (typeof v === 'number' ? TN.nombre(v, dec) : String(v));
+  TN.finChargement(el, d);
+});
+
+dash.draw('lignesJoueurs', (tb) => {
+  const d = dash.data('joueurs');
+  TN.finChargement(tb, d);
+  if (d.status !== 'ok') { TN.ligneEtat(tb, d, 7); return; }
+  tb.replaceChildren(...TN.trier('lignesJoueurs', d.data).map((r) => {
+    const tr = document.createElement('tr');
+    if (!r.classe) tr.className = 'tn-muted';
+    tr.append(
+      TN.cellule(r.rang ?? '–', 'tn-num'), TN.cellule(r.joueur),
+      TN.cellule(TN.pct(r.pct_jeux), 'tn-num'), TN.cellule(TN.pct(r.pct_sets_complets), 'tn-num'), TN.cellule(TN.pct(r.pct_sets_partiels), 'tn-num'),
+      TN.cellule(TN.nombre(r.sessions), 'tn-num'), TN.cellule(TN.nombre(r.jeux_joues), 'tn-num')
+    );
+    return tr;
+  }));
+});
+
+// Tri des tableaux : un état par tableau, choisi en cliquant un en-tête.
+TN.tri = {};
+TN.valeurTri = (r, champ) => {
+  if (champ === 'sets') return r.sets_gagnes;
+  if (champ === 'date') { const d = TN.lireDate(r.date); return d ? d.cle : r.date; }
+  return r[champ];
+};
+TN.trier = (nom, lignes) => {
+  const t = TN.tri[nom];
+  if (!t) return lignes;
+  return [...lignes].sort((a, b) => {
+    const x = TN.valeurTri(a, t.champ), y = TN.valeurTri(b, t.champ);
+    const videX = x == null || x === '', videY = y == null || y === '';
+    if (videX || videY) return videX === videY ? 0 : videX ? 1 : -1;
+    const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'fr', { numeric: true, sensitivity: 'base' });
+    return t.sens === 'asc' ? c : -c;
+  });
+};
+
+TN.signe = (v) => v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${TN.nombre(Math.abs(v), 2)}`;
+
+dash.draw('lignesPoints', (tb) => {
+  const d = dash.data('points');
+  TN.finChargement(tb, d);
+  if (d.status !== 'ok') { TN.ligneEtat(tb, d, 7); return; }
+  tb.replaceChildren(...TN.trier('lignesPoints', d.data).map((r) => {
+    const tr = document.createElement('tr');
+    if (!r.classe) tr.className = 'tn-muted';
+    tr.append(
+      TN.cellule(r.rang ?? '–', 'tn-num'), TN.cellule(r.joueur),
+      TN.cellule(TN.nombre(r.points, 2), 'tn-num'),
+      TN.cellule(TN.signe(r.derniere_variation), 'tn-num ' + (r.derniere_variation > 0 ? 'tn-up' : r.derniere_variation < 0 ? 'tn-down' : '')),
+      TN.cellule(TN.nombre(r.sommet, 2), 'tn-num'),
+      TN.cellule(r.sets, 'tn-num'),
+      TN.cellule(TN.nombre(r.sessions), 'tn-num')
+    );
+    return tr;
+  }));
+});
+
+dash.draw('graphPoints', {
+  mount(el) {
+    const legende = document.createElement('div');
+    legende.className = 'tn-legend';
+    legende.setAttribute('role', 'group');
+    legende.setAttribute('aria-label', 'Joueurs : pointez ou appuyez pour mettre en évidence');
+    const msg = document.createElement('p');
+    msg.className = 'tn-msg';
+    msg.hidden = true;
+    const zone = document.createElement('div');
+    zone.style.position = 'relative';
+    const svg = d3.select(zone).append('svg').attr('role', 'img');
+    const tip = document.createElement('div');
+    tip.className = 'tn-tip';
+    tip.hidden = true;
+    zone.appendChild(tip);
+    el.append(legende, msg, zone);
+    return { legende, msg, zone, svg, tip, choisis: new Set(), survol: null, premier: true };
+  },
+  update(el, etat) {
+    const { legende, msg, zone, svg, tip } = etat;
+    const dh = dash.data('points_historique');
+    const dp = dash.data('points');
+    const db = dash.data('bareme');
+    TN.finChargement(el, dh.status === 'loading' || dp.status === 'loading' ? { status: 'loading' } : dh);
+    if (dh.status !== 'ok' || dp.status !== 'ok' || db.status !== 'ok' || !dh.data.length) {
+      svg.selectAll('*').remove();
+      svg.attr('height', 0);
+      legende.replaceChildren();
+      msg.hidden = false;
+      msg.textContent = [dh, dp, db].some((x) => x.status === 'error') ? 'Impossible de charger les scores.' : '—';
+      return;
+    }
+    msg.hidden = true;
+    const depart = db.data[0].depart;
+    const histo = dh.data;
+    const joueurs = dp.data; // déjà triés : classés d'abord, puis par points
+    const nbSessions = d3.max(histo, (h) => h.no);
+    const sessionsInfo = d3.group(histo, (h) => h.no);
+
+    // Une série par joueur : départ avant sa première session, puis ses points après chaque session.
+    const couleurs = new Map();
+    let ic = 0;
+    for (const j of joueurs) couleurs.set(j.joueur, j.classe && ic < dash.colors.length ? dash.colors[ic++] : 'var(--cds-chart-muted)');
+    const series = joueurs.map((j) => {
+      const h = histo.filter((x) => x.joueur === j.joueur);
+      const pts = [{ x: h[0].no - 1, y: depart }, ...h.map((x) => ({ x: x.no, y: x.apres }))];
+      pts.push({ x: nbSessions, y: h[h.length - 1].apres });
+      return { joueur: j.joueur, classe: j.classe, points: j.points, pts };
+    });
+
+    // Légende : un bouton par joueur.
+    const boutons = d3.select(legende).selectAll('button').data(series, (s) => s.joueur).join((enter) => {
+      const b = enter.append('button').attr('type', 'button').attr('aria-pressed', 'false');
+      b.append('span').attr('class', 'tn-sw');
+      b.append('span').attr('class', 'tn-lg-nom');
+      b.append('span').attr('class', 'tn-lg-pts');
+      return b;
+    });
+    boutons.order();
+    boutons.select('.tn-sw').style('background', (s) => couleurs.get(s.joueur));
+    boutons.select('.tn-lg-nom').text((s) => s.joueur);
+    boutons.select('.tn-lg-pts').text((s) => TN.nombre(s.points, 2));
+    boutons.attr('aria-pressed', (s) => etat.choisis.has(s.joueur) ? 'true' : 'false');
+
+    // Dimensions.
+    const W = Math.max(280, zone.clientWidth || el.clientWidth);
+    const H = Math.max(260, Math.min(420, Math.round(W * 0.55)));
+    const ymin = d3.min(series, (s) => d3.min(s.pts, (p) => p.y));
+    const ymax = d3.max(series, (s) => d3.max(s.pts, (p) => p.y));
+    const marge = Math.max(10, (ymax - ymin) * 0.05);
+    const y = d3.scaleLinear([ymin - marge, ymax + marge], [H - 34, 8]).nice();
+    const fmtY = (v) => TN.nombre(v);
+    const testeur = svg.append('text').attr('class', 'tn-axis').style('font-size', 'var(--cds-font-size-caption)');
+    const largeurY = d3.max(y.ticks(6), (t) => { testeur.text(fmtY(t)); return testeur.node().getComputedTextLength(); }) || 36;
+    testeur.remove();
+    const gauche = largeurY + 12, droite = 12;
+    const x = d3.scaleLinear([0, nbSessions], [gauche, W - droite]);
+    svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
+    const tete = series.filter((s) => s.classe).slice(0, 3).map((s) => `${s.joueur} ${TN.nombre(s.points, 2)}`).join(', ');
+    svg.attr('aria-label', `Évolution des points de ${series.length} joueurs sur ${nbSessions} sessions. En tête : ${tete}.`);
+
+    const couche = (nom, extra) => svg.selectAll(`g.${nom}`).data([0]).join('g').attr('class', extra ? `${nom} ${extra}` : nom);
+    const grille = couche('tn-grid');
+    grille.selectAll('line').data(y.ticks(6)).join('line')
+      .attr('x1', gauche).attr('x2', W - droite).attr('y1', (t) => y(t)).attr('y2', (t) => y(t));
+    const axeY = couche('tn-axis-y', 'tn-axis').attr('transform', `translate(${gauche},0)`);
+    axeY.call(d3.axisLeft(y).ticks(6).tickFormat(fmtY).tickSizeOuter(0));
+    const nbTicks = Math.max(2, Math.min(nbSessions, Math.floor((W - gauche) / 40)));
+    const axeX = couche('tn-axis-x', 'tn-axis').attr('transform', `translate(0,${H - 34})`);
+    axeX.call(d3.axisBottom(x).ticks(nbTicks).tickFormat((v) => Number.isInteger(v) ? (v === 0 ? 'Départ' : String(v)) : '').tickSizeOuter(0));
+    couche('tn-xtitle').selectAll('text').data([0]).join('text').attr('class', 'tn-axis-title')
+      .attr('x', W - droite).attr('y', H - 2).attr('text-anchor', 'end').text('Session');
+    couche('tn-depart').selectAll('line').data([depart]).join('line')
+      .attr('x1', gauche).attr('x2', W - droite).attr('y1', (v) => y(v)).attr('y2', (v) => y(v))
+      .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+
+    const ligne = d3.line().x((p) => x(p.x)).y((p) => y(p.y)).curve(d3.curveStepAfter);
+    const lignes = couche('tn-lines');
+    // Les joueurs classés sont dessinés par-dessus les autres.
+    const ordre = [...series].reverse();
+    lignes.selectAll('path').data(ordre, (s) => s.joueur).join('path')
+      .attr('class', 'tn-line').attr('d', (s) => ligne(s.pts))
+      .style('stroke', (s) => couleurs.get(s.joueur)).order();
+
+    const guide = couche('tn-guide-g').selectAll('line').data([0]).join('line').attr('class', 'tn-guide')
+      .attr('y1', 8).attr('y2', H - 34).style('opacity', 0);
+    const capte = couche('tn-capte').selectAll('rect').data([0]).join('rect')
+      .attr('x', gauche).attr('y', 0).attr('width', Math.max(0, W - droite - gauche)).attr('height', H - 34)
+      .style('fill', 'transparent');
+
+    // Mise en évidence.
+    const appliquer = () => {
+      const actifs = new Set(etat.choisis);
+      if (etat.survol) actifs.add(etat.survol);
+      lignes.selectAll('path')
+        .style('opacity', (s) => actifs.size === 0 || actifs.has(s.joueur) ? 1 : 0.2)
+        .style('stroke-width', (s) => actifs.has(s.joueur) ? 3 : 1.75);
+      lignes.selectAll('path').filter((s) => actifs.has(s.joueur)).raise();
+      boutons.attr('aria-pressed', (s) => etat.choisis.has(s.joueur) ? 'true' : 'false');
+    };
+    boutons
+      .on('mouseenter', (ev, s) => { etat.survol = s.joueur; appliquer(); })
+      .on('mouseleave', () => { etat.survol = null; appliquer(); })
+      .on('focus', (ev, s) => { if (ev.currentTarget.matches(':focus-visible')) { etat.survol = s.joueur; appliquer(); } })
+      .on('blur', () => { etat.survol = null; appliquer(); })
+      .on('click', (ev, s) => {
+        if (etat.choisis.has(s.joueur)) etat.choisis.delete(s.joueur); else etat.choisis.add(s.joueur);
+        appliquer();
+      });
+    appliquer();
+
+    // Infobulle : la session la plus proche du pointeur.
+    const montrer = (ev) => {
+      const [px] = d3.pointer(ev, svg.node());
+      const no = Math.max(1, Math.min(nbSessions, Math.round(x.invert(px))));
+      const lignesSession = sessionsInfo.get(no) || [];
+      guide.attr('x1', x(no)).attr('x2', x(no)).style('opacity', 1);
+      tip.replaceChildren();
+      const t = document.createElement('strong');
+      t.textContent = `Session ${no}${lignesSession[0] ? ' · ' + TN.dateCourte(lignesSession[0].date) : ''}`;
+      tip.appendChild(t);
+      for (const h of [...lignesSession].sort((a, b) => b.variation - a.variation)) {
+        const l = document.createElement('span');
+        l.textContent = `${h.joueur} : ${TN.nombre(h.apres, 2)} (${TN.signe(h.variation)})`;
+        tip.appendChild(l);
+      }
+      tip.hidden = false;
+      const [zx, zy] = d3.pointer(ev, zone);
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = `${zx + 12 + tw > zone.clientWidth ? Math.max(0, zx - tw - 12) : zx + 12}px`;
+      tip.style.top = `${Math.max(0, Math.min(zy - th / 2, H - th))}px`;
+    };
+    capte.on('pointerenter', montrer).on('pointermove', montrer)
+      .on('pointerleave', () => { tip.hidden = true; guide.style('opacity', 0); });
+  }
+});
+
+dash.draw('lignesDuos', (tb) => {
+  const d = dash.data('duos');
+  TN.finChargement(tb, d);
+  if (d.status !== 'ok') { TN.ligneEtat(tb, d, 6); return; }
+  tb.replaceChildren(...TN.trier('lignesDuos', d.data).map((r) => {
+    const tr = document.createElement('tr');
+    tr.append(
+      TN.cellule(r.duo),
+      TN.cellule(TN.pct(r.pct_jeux), 'tn-num'), TN.cellule(TN.pct(r.pct_sets_complets), 'tn-num'), TN.cellule(TN.pct(r.pct_sets_partiels), 'tn-num'),
+      TN.cellule(TN.nombre(r.sessions), 'tn-num'), TN.cellule(TN.nombre(r.jeux_joues), 'tn-num')
+    );
+    return tr;
+  }));
+});
+
+dash.draw('lignesSessions', (tb) => {
+  const d = dash.data('sessions');
+  TN.finChargement(tb, d);
+  if (d.status !== 'ok') { TN.ligneEtat(tb, d, 7); return; }
+  // Dates hors ordre : repérées dans l'ordre de la feuille, quel que soit le tri affiché.
+  const horsOrdre = new Set();
+  let precedente = 0;
+  for (const r of d.data) {
+    const dt = TN.lireDate(r.date);
+    if (dt && dt.cle < precedente) horsOrdre.add(r.no);
+    if (dt) precedente = Math.max(precedente, dt.cle);
+  }
+  tb.replaceChildren(...TN.trier('lignesSessions', d.data).map((r) => {
+    const tr = document.createElement('tr');
+    const tdDate = TN.cellule(TN.dateCourte(r.date));
+    if (horsOrdre.has(r.no)) {
+      const w = document.createElement('span');
+      w.className = 'tn-warn';
+      w.textContent = '⚠';
+      w.setAttribute('aria-label', 'date hors ordre, à vérifier');
+      tdDate.appendChild(w);
+    }
+    tr.append(
+      TN.cellule(r.no, 'tn-num'), tdDate, TN.cellule(r.equipe_a), TN.cellule(r.equipe_b),
+      TN.cellule(r.set1 || '—', 'tn-num'), TN.cellule(r.set2 || '—', 'tn-num'), TN.cellule(r.partiel || '—', 'tn-num')
+    );
+    return tr;
+  }));
+});
+
+// Lien « Télécharger le fichier des scores » : sur la page web, c'est un simple lien vers scores.csv.
+// Dans le tableau de bord sur claude.ai, le fichier est proposé au lecteur, qui confirme l'enregistrement.
+for (const lien of document.querySelectorAll('.tn-csv')) {
+  lien.addEventListener('click', async (ev) => {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    ev.preventDefault();
+    const d = dash.data('scores');
+    if (d.status !== 'ok' || !d.data.length) return;
+    const downloads = await window.claude.use('downloads');
+    if (!downloads) return;
+    const colonnes = d.columns || Object.keys(d.data[0]);
+    const cellule = (v) => { const t = v == null ? '' : String(v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const texte = [colonnes.map(cellule).join(','), ...d.data.map((r) => colonnes.map((c) => cellule(r[c])).join(','))].join('\n') + '\n';
+    try { await downloads.save({ filename: 'scores.csv', data: texte }); } catch (err) { /* refusé ou indisponible */ }
+  });
+}
+
+// En-têtes cliquables : trier le tableau (un clic de plus inverse l'ordre).
+for (const bouton of document.querySelectorAll('.tn-table th .tn-tri')) {
+  bouton.addEventListener('click', () => {
+    const th = bouton.closest('th');
+    const table = th && th.closest('table');
+    const corps = table && table.querySelector('tbody[data-draw]');
+    if (!corps) return;
+    const nom = corps.dataset.draw, champ = th.dataset.field;
+    const actuel = TN.tri[nom];
+    const sens = actuel && actuel.champ === champ ? (actuel.sens === 'asc' ? 'desc' : 'asc') : (th.dataset.tri === 'asc' ? 'asc' : 'desc');
+    TN.tri[nom] = { champ, sens };
+    for (const autre of table.querySelectorAll('thead th')) autre.setAttribute('aria-sort', autre === th ? (sens === 'asc' ? 'ascending' : 'descending') : 'none');
+    dash.draw(nom);
+  });
+}
+
+// Boutons du graphique à barres : choisir la mesure affichée.
+window.TN_METRIQUE = 'pct_jeux';
+for (const bouton of document.querySelectorAll('.tn-seg-btn')) {
+  bouton.addEventListener('click', () => {
+    window.TN_METRIQUE = bouton.dataset.metrique;
+    for (const b of document.querySelectorAll('.tn-seg-btn')) b.setAttribute('aria-pressed', b === bouton ? 'true' : 'false');
+    for (const t of document.querySelectorAll('#carte-graphique [data-vue]')) t.hidden = t.dataset.vue !== window.TN_METRIQUE;
+    dash.draw('graphJoueurs');
+  });
+}
+
+dash.draw('graphJoueurs', {
+  mount(el) {
+    const msg = document.createElement('p');
+    msg.className = 'tn-msg';
+    msg.hidden = true;
+    const svg = d3.select(el).append('svg').attr('role', 'img');
+    const tip = document.createElement('div');
+    tip.className = 'tn-tip';
+    tip.hidden = true;
+    el.append(msg, tip);
+    return { svg, msg, tip };
+  },
+  update(el, { svg, msg, tip }) {
+    const d = dash.data('joueurs');
+    TN.finChargement(el, d);
+    if (d.status !== 'ok' || !d.data.length) {
+      svg.selectAll('*').remove();
+      svg.attr('height', 0);
+      msg.hidden = false;
+      msg.textContent = d.status === 'error' ? 'Impossible de charger les scores.' : '—';
+      return;
+    }
+    msg.hidden = true;
+    const metrique = window.TN_METRIQUE === 'pct_sets_complets' ? 'pct_sets_complets' : 'pct_jeux';
+    const val = (r) => r[metrique] ?? 0;
+    // Classés d'abord, puis par la mesure choisie.
+    const rows = [...d.data].sort((a, b) => (b.classe - a.classe) || (val(b) - val(a)) || (b.sessions - a.sessions));
+    const W = Math.max(260, el.clientWidth);
+    const barH = 20, pas = 28, haut = 22, bas = 4;
+    const H = haut + rows.length * pas + bas;
+    svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
+    const premier = rows[0], dernier = rows[rows.length - 1];
+    const libelle = metrique === 'pct_jeux' ? 'Pourcentage de jeux gagnés' : 'Pourcentage de sets complets gagnés';
+    svg.attr('aria-label', `${libelle} pour ${rows.length} joueurs, de ${premier.joueur} (${TN.pct(premier[metrique])}) à ${dernier.joueur} (${TN.pct(dernier[metrique])}).`);
+
+    const g = svg.selectAll('g.tn-row').data(rows, (r) => r.joueur).join((enter) => {
+      const e = enter.append('g').attr('class', 'tn-row');
+      e.append('rect').attr('class', 'tn-hit');
+      e.append('text').attr('class', 'tn-name').attr('text-anchor', 'end').attr('dy', '0.35em');
+      e.append('rect').attr('class', 'tn-bar').attr('rx', 2);
+      e.append('text').attr('class', 'tn-val').attr('dy', '0.35em');
+      return e;
+    });
+    g.order();
+    g.select('.tn-name').text((r) => r.joueur);
+    g.order();
+    g.select('.tn-val').text((r) => `${TN.pct(r[metrique])} · ${r.sessions} s.`);
+    const largeurNom = d3.max(g.select('.tn-name').nodes(), (n) => n.getComputedTextLength()) || 60;
+    const largeurVal = d3.max(g.select('.tn-val').nodes(), (n) => n.getComputedTextLength()) || 80;
+    const gauche = largeurNom + 10, droite = largeurVal + 10;
+    const x = d3.scaleLinear([0, 100], [gauche, Math.max(gauche + 40, W - droite)]);
+
+    g.attr('transform', (r, i) => `translate(0,${haut + i * pas + pas / 2})`);
+    g.select('.tn-hit').attr('x', 0).attr('y', -pas / 2).attr('width', W).attr('height', pas);
+    g.select('.tn-name').attr('x', gauche - 8).attr('y', 0);
+    g.select('.tn-bar')
+      .attr('x', x(0)).attr('y', -barH / 2).attr('height', barH)
+      .attr('width', (r) => Math.max(0, x(val(r)) - x(0)))
+      .style('fill', (r) => r.classe ? dash.colors[0] : 'var(--cds-chart-muted)');
+    g.select('.tn-val').attr('x', (r) => x(val(r)) + 6).attr('y', 0);
+
+    const ref = svg.selectAll('g.tn-ref').data([50]).join((enter) => {
+      const e = enter.append('g').attr('class', 'tn-ref');
+      e.append('line');
+      e.append('text').attr('class', 'tn-ref-label').attr('text-anchor', 'middle');
+      return e;
+    });
+    ref.raise();
+    ref.select('line').attr('x1', x(50)).attr('x2', x(50)).attr('y1', haut - 4).attr('y2', H - bas)
+      .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+    ref.select('text').attr('x', x(50)).attr('y', haut - 10).text('50 %');
+
+    const montrer = (ev, r) => {
+      tip.replaceChildren();
+      const t = document.createElement('strong'); t.textContent = r.joueur;
+      const l1 = document.createElement('span'); l1.textContent = `${r.sessions} sessions · ${TN.nombre(r.jeux_gagnes)} jeux gagnés sur ${TN.nombre(r.jeux_joues)}`;
+      const l2 = document.createElement('span'); l2.textContent = `Sets complets : ${TN.nombre(r.sets_gagnes)} sur ${TN.nombre(r.sets_joues)} (${TN.pct(r.pct_sets_complets)})`;
+      const l3 = document.createElement('span'); l3.textContent = `Sets partiels : ${TN.nombre(r.partiels_gagnes)} sur ${TN.nombre(r.partiels_joues)} (${TN.pct(r.pct_sets_partiels)})`;
+      tip.append(t, l1, l2, l3);
+      tip.hidden = false;
+      const [px, py] = d3.pointer(ev, el);
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = `${Math.max(0, Math.min(px + 12, el.clientWidth - tw))}px`;
+      tip.style.top = `${Math.max(0, py - th - 8)}px`;
+    };
+    g.on('pointerenter', montrer).on('pointermove', montrer).on('pointerleave', () => { tip.hidden = true; });
+  }
+});
+</script>
+
+<p class="tn-pied">Scores tirés de scores.csv. Les classements se recalculent à chaque ouverture de la page.</p>
+</main>
+<script type="text/csv" id="scores-secours">
+Date,Team A Player 1,Team A Player 2,Team B Player 1,Team B Player 2,Full Set 1 Score,Full Set 2 Score,Partial Set Score
+11/01/2026,Irfan,Bhigya,Val,Alberto,1-6,1-6,
+11/02/2026,Val,Irfan,Randy,Steven,1-6,6-4,
+11/04/2026,Val,Alberto,Rino,Irfan,1-6,6-1,
+11/05/2026,Val,Carl,Irfan,Daniel,2-6,3-6,
+11/06/2026,Val,,Bhigya,,6-2,,
+11/06/2026,Rino,,Aram,,6-3,,3-0
+11/06/2026,Val,Bhigya,Rino,Aram,4-6,,0-4
+11/09/2026,Val,Irfan,Steven,Anthony,6-2,6-4,
+11/10/2026,Val,Rino,Alberto,Carl,6-3,,4-4
+11/12/2026,Val,Rino,Carl,Phillipe,5-7,6-2,
+11/13/2026,Val,Alberto,Steven,Etienne,6-3,,5-3
+11/16/2026,Val,Rino,Phillipe,Randy,0-6,6-4,0-2
+11/17/2026,Val,Carl,Alberto,Anthony,6-3,6-2,1-0
+11/19/2026,Val,Phillipe,Daniel,Steven,6-3,6-2,
+11/20/2026,Val,Anthony,Alberto,Bhigya,0-6,,4-4
+11/23/2026,Val,Alberto,Anthony,Phillipe,6-4,,4-5
+11/26/2026,Val,Irfan,Carl,Phillipe,2-6,2-6,
+11/27/2026,Val,Alberto,Irfan,Anthony,6-3,6-2,
+11/30/2026,Val,Irfan,Anthony,Phillipe,4-6,,4-3
+12/02/2026,Val,Irfan,Phillipe,Carl,1-6,3-6,2-2
+12/04/2026,Val,Bhigya,Alberto,Carl,5-7,,1-5
+12/07/2026,Val,Stephane,Irfan,Anthony,6-2,6-3,0-1
+12/08/2026,Val,Phillipe,Carl,Alberto,7-5,,3-2
+12/10/2026,Stephane,Phillipe,Alberto,Carl,5-7,6-2,
+12/14/2026,Val,David,Stephane,Anthony,6-4,,2-2
+12/15/2026,Carl,Phillipe,Rino,Alberto,6-2,7-5,3-1
+12/16/2026,Val,David,Randy,Stephane,2-6,2-6,2-4
+12/17/2026,Val,Alberto,Daniel,Phillipe,5-7,,3-4
+</script>
+</body>
+</html>
