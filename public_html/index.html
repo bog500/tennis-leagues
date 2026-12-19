@@ -206,6 +206,11 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .tn-filtres { display: flex; align-items: center; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-md); flex-wrap: wrap; }
 .tn-filtre-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .tn-table .tn-detail { display: inline-block; min-width: 6.2em; margin-left: var(--cds-gap-sm); text-align: left; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.tn-table .tn-nr { position: relative; display: inline-block; padding: 0 3px; cursor: help; border-radius: 2px; }
+.tn-table .tn-nr::after { content: attr(data-tip); position: absolute; left: 0; bottom: calc(100% + 4px); white-space: nowrap; padding: 2px var(--cds-pad-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); opacity: 0; pointer-events: none; z-index: 3; transition: opacity 0.12s; }
+.tn-table .tn-nr:hover::after, .tn-table .tn-nr:focus::after { opacity: 1; }
+.tn-table .tn-nr:focus { outline: none; }
+.tn-table .tn-nr:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
 .tn-table .tn-choisi { font-weight: var(--cds-font-weight-medium); }
 .tn-csv-p { margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-caption); }
 .tn-csv { color: var(--color-fg); text-decoration: underline; text-underline-offset: 2px; }
@@ -726,7 +731,7 @@ dash.draw('lignesJoueurs', (tb) => {
     const tr = document.createElement('tr');
     if (!r.classe) tr.className = 'tn-muted';
     tr.append(
-      TN.cellule(r.rang ?? '–', 'tn-num'), TN.cellule(r.joueur),
+      TN.rang(r.rang), TN.cellule(r.joueur),
       TN.pctDetail(r.pct_jeux, r.jeux_gagnes, r.jeux_joues - r.jeux_gagnes, 0), TN.pctDetail(r.pct_sets_complets, r.sets_gagnes, r.sets_joues - r.sets_gagnes, 0), TN.pctDetail(r.pct_sets_partiels, r.partiels_v, r.partiels_d, r.partiels_n),
       TN.cellule(TN.nombre(r.sessions), 'tn-num'), TN.cellule(TN.nombre(r.jeux_joues), 'tn-num')
     );
@@ -767,6 +772,20 @@ TN.pctDetail = (pctValeur, v, d, n) => {
   }
   return td;
 };
+// Rang : un tiret avec l'infobulle « Not Ranked » pour les joueurs non classés.
+TN.rang = (rang) => {
+  if (rang != null) return TN.cellule(rang, 'tn-num');
+  const td = document.createElement('td');
+  td.className = 'tn-num';
+  const nr = document.createElement('span');
+  nr.className = 'tn-nr';
+  nr.textContent = '–';
+  nr.dataset.tip = 'Not Ranked';
+  nr.tabIndex = 0;
+  nr.setAttribute('aria-label', 'Not Ranked');
+  td.appendChild(nr);
+  return td;
+};
 TN.signePts = (v) => { if (v == null) return '—'; const n = Math.round(v); return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`; };
 TN.signe = (v) => v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${TN.nombre(Math.abs(v), 2)}`;
 
@@ -778,7 +797,7 @@ dash.draw('lignesPoints', (tb) => {
     const tr = document.createElement('tr');
     if (!r.classe) tr.className = 'tn-muted';
     tr.append(
-      TN.cellule(r.rang ?? '–', 'tn-num'), TN.cellule(r.joueur),
+      TN.rang(r.rang), TN.cellule(r.joueur),
       TN.cellule(TN.pts(r.points), 'tn-num'),
       TN.cellule(TN.signePts(r.derniere_variation), 'tn-num ' + (r.derniere_variation > 0 ? 'tn-up' : r.derniere_variation < 0 ? 'tn-down' : '')),
       TN.cellule(TN.pts(r.sommet), 'tn-num'),
