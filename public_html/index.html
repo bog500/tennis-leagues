@@ -176,6 +176,9 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .tn { display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
 .tn-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
 .tn-desc { font-size: var(--cds-font-size-body); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 60ch; line-height: 1.5; }
+.tn-maj { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); margin: var(--cds-gap-sm) 0 0; padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 999px; }
+.tn-maj b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.tn-maj-ic { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tn-lede { font-size: var(--cds-font-size-body); margin: var(--cds-gap-sm) 0 0; max-width: 60ch; line-height: 1.5; }
 .tn-lede b { font-weight: var(--cds-font-weight-medium); }
 .tn-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-md); }
@@ -248,6 +251,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
   <header id="entete">
     <h1 class="tn-title">Valentino – T13 Winter Cup</h1>
     <p class="tn-desc" id="description">Ligue de tennis en double de l'hiver 2026-2027 au Tennis 13, organisée par Valentino. Les matchs en simple ne sont pas comptés.</p>
+    <p class="tn-maj" id="mise-a-jour"><svg class="tn-maj-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Résultats à jour au <b data-draw="val" data-format="date" data-source="resume" data-field="derniere_date" data-row="0">—</b> (dernière session).</span></p>
     <p class="tn-lede" id="resume"><b data-draw="val" data-source="resume" data-field="meneur" data-row="0">—</b> mène le classement avec <b data-draw="val" data-decimales="2" data-source="resume" data-field="meneur_pct" data-row="0">—</b> % des jeux gagnés en <span data-draw="val" data-source="resume" data-field="meneur_sessions" data-row="0">—</span> sessions, et <b data-draw="val" data-source="resume" data-field="assidu" data-row="0">—</b> est le plus assidu avec <span data-draw="val" data-source="resume" data-field="assidu_sessions" data-row="0">—</span> sessions. Au classement par points, <b data-draw="val" data-source="resume" data-field="points_meneur" data-row="0">—</b> est premier avec <b data-draw="val" data-format="points" data-source="resume" data-field="points_meneur_pts" data-row="0">—</b> points.</p>
   </header>
 
@@ -631,6 +635,11 @@ dash.calc('resume', {
       sets_complets: sessions.reduce((t, s) => t + s.sets_joues, 0),
       sets_partiels: sessions.reduce((t, s) => t + s.partiel_joue, 0),
       jeux_disputes: sessions.reduce((t, s) => t + s.jeux_a + s.jeux_b, 0),
+      // Date la plus récente du calendrier (format de la feuille : MM/JJ/AAAA).
+      derniere_date: sessions.reduce((plusRecente, s) => {
+        const cle = (t) => { const m = String(t ?? '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? Number(m[3]) * 10000 + Number(m[1]) * 100 + Number(m[2]) : 0; };
+        return cle(s.date) > cle(plusRecente) ? s.date : plusRecente;
+      }, ''),
       meneur: meneur ? meneur.joueur : '',
       meneur_pct: meneur ? meneur.pct_jeux : null,
       meneur_sessions: meneur ? meneur.sessions : null,
@@ -649,6 +658,11 @@ window.TN = {
   pct: (v) => v == null ? '—' : `${TN.nombre(v, 2)} %`,
   // Points : entiers, sans espace des milliers.
   pts: (v) => v == null ? '—' : String(Math.round(v)).replace('-', '−'),
+  moisLongs: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+  dateLongue(s) {
+    const d = TN.lireDate(s);
+    return d ? `${d.jour === 1 ? '1er' : d.jour} ${TN.moisLongs[d.mois - 1]} ${Math.floor(d.cle / 10000)}` : String(s ?? '');
+  },
   mois: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
   // Les dates de la feuille sont au format MM/JJ/AAAA.
   lireDate(s) {
@@ -687,7 +701,7 @@ dash.draw('val', (el) => {
   const ligne = d.status === 'ok' && Array.isArray(d.data) ? d.data[Number(el.dataset.row ?? 0)] : null;
   const v = ligne ? ligne[el.dataset.field] : null;
   const dec = el.dataset.decimales == null ? null : Number(el.dataset.decimales);
-  el.textContent = v == null || v === '' ? '—' : (typeof v === 'number' ? (el.dataset.format === 'points' ? TN.pts(v) : TN.nombre(v, dec)) : String(v));
+  el.textContent = v == null || v === '' ? '—' : (typeof v === 'number' ? (el.dataset.format === 'points' ? TN.pts(v) : TN.nombre(v, dec)) : (el.dataset.format === 'date' ? TN.dateLongue(v) : String(v)));
   TN.finChargement(el, d);
 });
 
