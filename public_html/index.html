@@ -201,6 +201,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .tn-seg-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
 .tn-filtres { display: flex; align-items: center; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-md); flex-wrap: wrap; }
 .tn-filtre-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.tn-table .tn-detail { display: inline-block; min-width: 6.2em; margin-left: var(--cds-gap-sm); text-align: left; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .tn-table .tn-choisi { font-weight: var(--cds-font-weight-medium); }
 .tn-csv-p { margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-caption); }
 .tn-csv { color: var(--color-fg); text-decoration: underline; text-underline-offset: 2px; }
@@ -325,7 +326,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 
   <section class="tn-card" id="carte-classement" data-embeddable>
     <h2 class="tn-h2">Classement aux pourcentages</h2>
-    <p class="tn-note">Classé par Overall Games Win%. Il faut au moins <span data-draw="val" data-source="joueurs" data-field="seuil" data-row="0">—</span> sessions pour avoir un rang ; les autres joueurs sont en gris.</p>
+    <p class="tn-note">Classé par Overall Games Win%. Il faut au moins <span data-draw="val" data-source="joueurs" data-field="seuil" data-row="0">—</span> sessions pour avoir un rang ; les autres joueurs sont en gris. En petit à côté de chaque % : W gagnés, L perdus, T sets partiels à égalité (comptés comme demi-victoires).</p>
     <div class="tn-tablewrap dash-skeleton">
       <table class="tn-table" data-source="joueurs" data-row-key="joueur">
         <thead><tr>
@@ -354,7 +355,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 
   <section class="tn-card" id="carte-duos" data-embeddable>
     <h2 class="tn-h2">Duos</h2>
-    <p class="tn-note">Paires ayant joué au moins <span data-draw="val" data-source="duos" data-field="seuil" data-row="0">—</span> sessions ensemble.</p>
+    <p class="tn-note">Paires ayant joué au moins <span data-draw="val" data-source="duos" data-field="seuil" data-row="0">—</span> sessions ensemble. En petit à côté de chaque % : W gagnés, L perdus, T sets partiels à égalité.</p>
     <div class="tn-tablewrap dash-skeleton">
       <table class="tn-table" data-source="duos" data-row-key="duo">
         <thead><tr>
@@ -562,10 +563,11 @@ dash.calc('joueurs', {
     for (const s of sessions) {
       for (const [cote, adv] of [['a', 'b'], ['b', 'a']]) {
         for (const joueur of [s[cote + '1'], s[cote + '2']]) {
-          const t = stats.get(joueur) ?? { joueur, sessions: 0, sets_joues: 0, sets_gagnes: 0, partiels_joues: 0, partiels_gagnes: 0, jeux_gagnes: 0, jeux_joues: 0 };
+          const t = stats.get(joueur) ?? { joueur, sessions: 0, sets_joues: 0, sets_gagnes: 0, partiels_joues: 0, partiels_gagnes: 0, partiels_v: 0, partiels_d: 0, partiels_n: 0, jeux_gagnes: 0, jeux_joues: 0 };
           t.sessions++;
           t.sets_joues += s.sets_joues; t.sets_gagnes += s['sets_' + cote];
           t.partiels_joues += s.partiel_joue; t.partiels_gagnes += s['partiel_' + cote];
+          if (s.partiel_joue) { const r = s['partiel_' + cote]; if (r === 1) t.partiels_v++; else if (r === 0) t.partiels_d++; else t.partiels_n++; }
           t.jeux_gagnes += s['jeux_' + cote]; t.jeux_joues += s['jeux_' + cote] + s['jeux_' + adv];
           stats.set(joueur, t);
         }
@@ -597,10 +599,11 @@ dash.calc('duos', {
     for (const s of sessions) {
       for (const [cote, adv] of [['a', 'b'], ['b', 'a']]) {
         const duo = [s[cote + '1'], s[cote + '2']].sort((x, y) => x.localeCompare(y, 'fr')).join(' & ');
-        const t = duos.get(duo) ?? { duo, sessions: 0, sets_joues: 0, sets_gagnes: 0, partiels_joues: 0, partiels_gagnes: 0, jeux_gagnes: 0, jeux_joues: 0 };
+        const t = duos.get(duo) ?? { duo, sessions: 0, sets_joues: 0, sets_gagnes: 0, partiels_joues: 0, partiels_gagnes: 0, partiels_v: 0, partiels_d: 0, partiels_n: 0, jeux_gagnes: 0, jeux_joues: 0 };
         t.sessions++;
         t.sets_joues += s.sets_joues; t.sets_gagnes += s['sets_' + cote];
         t.partiels_joues += s.partiel_joue; t.partiels_gagnes += s['partiel_' + cote];
+        if (s.partiel_joue) { const r = s['partiel_' + cote]; if (r === 1) t.partiels_v++; else if (r === 0) t.partiels_d++; else t.partiels_n++; }
         t.jeux_gagnes += s['jeux_' + cote]; t.jeux_joues += s['jeux_' + cote] + s['jeux_' + adv];
         duos.set(duo, t);
       }
@@ -714,7 +717,7 @@ dash.draw('lignesJoueurs', (tb) => {
     if (!r.classe) tr.className = 'tn-muted';
     tr.append(
       TN.cellule(r.rang ?? '–', 'tn-num'), TN.cellule(r.joueur),
-      TN.cellule(TN.pct(r.pct_jeux), 'tn-num'), TN.cellule(TN.pct(r.pct_sets_complets), 'tn-num'), TN.cellule(TN.pct(r.pct_sets_partiels), 'tn-num'),
+      TN.pctDetail(r.pct_jeux, r.jeux_gagnes, r.jeux_joues - r.jeux_gagnes, 0), TN.pctDetail(r.pct_sets_complets, r.sets_gagnes, r.sets_joues - r.sets_gagnes, 0), TN.pctDetail(r.pct_sets_partiels, r.partiels_v, r.partiels_d, r.partiels_n),
       TN.cellule(TN.nombre(r.sessions), 'tn-num'), TN.cellule(TN.nombre(r.jeux_joues), 'tn-num')
     );
     return tr;
@@ -739,6 +742,21 @@ TN.trier = (nom, lignes) => {
   });
 };
 
+// Un % avec, en petit, les chiffres qui le donnent (W gagnés, L perdus, T égalités).
+TN.pctDetail = (pctValeur, v, d, n) => {
+  const td = document.createElement('td');
+  td.className = 'tn-num';
+  const p = document.createElement('span');
+  p.textContent = TN.pct(pctValeur);
+  td.appendChild(p);
+  if (pctValeur != null) {
+    const det = document.createElement('span');
+    det.className = 'tn-detail';
+    det.textContent = `${v}W-${d}L` + (n ? `-${n}T` : '');
+    td.appendChild(det);
+  }
+  return td;
+};
 TN.signePts = (v) => { if (v == null) return '—'; const n = Math.round(v); return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`; };
 TN.signe = (v) => v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${TN.nombre(Math.abs(v), 2)}`;
 
@@ -927,7 +945,7 @@ dash.draw('lignesDuos', (tb) => {
     const tr = document.createElement('tr');
     tr.append(
       TN.cellule(r.duo),
-      TN.cellule(TN.pct(r.pct_jeux), 'tn-num'), TN.cellule(TN.pct(r.pct_sets_complets), 'tn-num'), TN.cellule(TN.pct(r.pct_sets_partiels), 'tn-num'),
+      TN.pctDetail(r.pct_jeux, r.jeux_gagnes, r.jeux_joues - r.jeux_gagnes, 0), TN.pctDetail(r.pct_sets_complets, r.sets_gagnes, r.sets_joues - r.sets_gagnes, 0), TN.pctDetail(r.pct_sets_partiels, r.partiels_v, r.partiels_d, r.partiels_n),
       TN.cellule(TN.nombre(r.sessions), 'tn-num'), TN.cellule(TN.nombre(r.jeux_joues), 'tn-num')
     );
     return tr;
