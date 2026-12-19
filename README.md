@@ -24,7 +24,7 @@ par exemple `Version de l'application 1.5 - 19 décembre 2026`.
 
 | Version | Date | Changements |
 |---|---|---|
-| 1.5 | 19 décembre 2026 | Évolution des points : joueurs non choisis plus pâles (légende et courbes), infobulle limitée aux joueurs choisis ; infobulle « Not Ranked » dans les classements |
+| 1.5 | 19 décembre 2026 | Évolution des points : joueurs non choisis plus pâles (légende et courbes), infobulle limitée aux joueurs choisis ; infobulle « Not Ranked » dans les classements ; exemples de gains sans décimales (sans changer de numéro) |
 | 1.4 | 19 décembre 2026 | Chiffres W-L-T à côté des pourcentages, résumé du haut sur trois lignes, version de l'application en bas de page |
 | 1.3 | 19 décembre 2026 | 6e carte « Duos formés », date des résultats en haut de la page |
 | 1.2 | 18 décembre 2026 | Filtre par joueur dans « Toutes les sessions » |
