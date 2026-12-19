@@ -180,6 +180,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .tn-maj b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
 .tn-maj-ic { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tn-lede { font-size: var(--cds-font-size-body); margin: var(--cds-gap-sm) 0 0; max-width: 60ch; line-height: 1.5; }
+.tn-lede p { margin: 0; }
 .tn-lede b { font-weight: var(--cds-font-weight-medium); }
 .tn-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-md); }
 .tn-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
@@ -253,7 +254,11 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
     <h1 class="tn-title">Valentino – T13 Winter Cup</h1>
     <p class="tn-desc" id="description">Ligue de tennis en double de l'hiver 2026-2027 au Tennis 13, organisée par Valentino. Les matchs en simple ne sont pas comptés.</p>
     <p class="tn-maj" id="mise-a-jour"><svg class="tn-maj-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Résultats à jour au <b data-draw="val" data-format="date" data-source="resume" data-field="derniere_date" data-row="0">—</b> (dernière session).</span></p>
-    <p class="tn-lede" id="resume"><b data-draw="val" data-source="resume" data-field="meneur" data-row="0">—</b> mène le classement avec <b data-draw="val" data-decimales="2" data-source="resume" data-field="meneur_pct" data-row="0">—</b> % des jeux gagnés en <span data-draw="val" data-source="resume" data-field="meneur_sessions" data-row="0">—</span> sessions, et <b data-draw="val" data-source="resume" data-field="assidu" data-row="0">—</b> est le plus assidu avec <span data-draw="val" data-source="resume" data-field="assidu_sessions" data-row="0">—</span> sessions. Au classement par points, <b data-draw="val" data-source="resume" data-field="points_meneur" data-row="0">—</b> est premier avec <b data-draw="val" data-format="points" data-source="resume" data-field="points_meneur_pts" data-row="0">—</b> points.</p>
+    <div class="tn-lede" id="resume">
+      <p><b data-draw="val" data-source="resume" data-field="meneur" data-row="0">—</b> mène le classement avec <b data-draw="val" data-decimales="2" data-source="resume" data-field="meneur_pct" data-row="0">—</b> % des jeux gagnés en <span data-draw="val" data-source="resume" data-field="meneur_sessions" data-row="0">—</span> sessions.</p>
+      <p><b data-draw="val" data-source="resume" data-field="assidu" data-row="0">—</b> est le plus assidu avec <span data-draw="val" data-source="resume" data-field="assidu_sessions" data-row="0">—</span> sessions.</p>
+      <p>Au classement par points, <b data-draw="val" data-source="resume" data-field="points_meneur" data-row="0">—</b> est premier avec <b data-draw="val" data-format="points" data-source="resume" data-field="points_meneur_pts" data-row="0">—</b> points.</p>
+    </div>
   </header>
 
   <section class="tn-kpis" id="chiffres">
