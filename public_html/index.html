@@ -72,13 +72,15 @@
 html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); }
 #dash-root { max-width: 1100px; margin: 0 auto; padding: 32px 16px 48px; }
 .dash-skeleton { opacity: 0.35; }
-.tn-pied { margin-top: var(--cds-gap-xl); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.tn-pied { margin: var(--cds-gap-xl) 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 @media print {
   html, body { background: #fff; }
   .tn-card { break-inside: avoid; }
 }
 .dash-select { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 28px 6px 10px; appearance: none; -webkit-appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
 .dash-select:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+
+#dash-root .tn-pied + .tn-version { margin-top: calc(var(--cds-gap-xs) - var(--cds-gap-lg)); }
 
 </style>
 <script src="d3.v7.min.js"></script>
@@ -180,6 +182,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .tn-maj b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
 .tn-maj-ic { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tn-lede { font-size: var(--cds-font-size-body); margin: var(--cds-gap-sm) 0 0; max-width: 60ch; line-height: 1.5; }
+.tn-version { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .tn-lede p { margin: 0; }
 .tn-lede b { font-weight: var(--cds-font-weight-medium); }
 .tn-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-md); }
@@ -411,6 +414,8 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
       <li>Seules les lignes avec 4 joueurs sont prises en compte : les matchs en simple sont ignorés.</li>
     </ul>
   </details>
+  <p class="tn-pied">Scores tirés de scores.csv. Les classements se recalculent à chaque ouverture de la page.</p>
+  <p class="tn-version" id="version">Version de l'application 1.4 - 19 décembre 2026</p>
 </div>
 
 <script>
@@ -1145,7 +1150,6 @@ dash.draw('graphJoueurs', {
 });
 </script>
 
-<p class="tn-pied">Scores tirés de scores.csv. Les classements se recalculent à chaque ouverture de la page.</p>
 </main>
 <script type="text/csv" id="scores-secours">
 Date,Team A Player 1,Team A Player 2,Team B Player 1,Team B Player 2,Full Set 1 Score,Full Set 2 Score,Partial Set Score
