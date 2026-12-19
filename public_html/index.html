@@ -828,6 +828,7 @@ dash.draw('graphPoints', {
     const joueurs = dp.data; // déjà triés : classés d'abord, puis par points
     const nbSessions = d3.max(histo, (h) => h.no);
     const sessionsInfo = d3.group(histo, (h) => h.no);
+    const parJoueur = d3.group(histo, (h) => h.joueur);
 
     // Une série par joueur : départ avant sa première session, puis ses points après chaque session.
     const couleurs = new Map();
@@ -905,10 +906,11 @@ dash.draw('graphPoints', {
       const actifs = new Set(etat.choisis);
       if (etat.survol) actifs.add(etat.survol);
       lignes.selectAll('path')
-        .style('opacity', (s) => actifs.size === 0 || actifs.has(s.joueur) ? 1 : 0.2)
+        .style('opacity', (s) => actifs.size === 0 || actifs.has(s.joueur) ? 1 : 0.07)
         .style('stroke-width', (s) => actifs.has(s.joueur) ? 3 : 1.75);
       lignes.selectAll('path').filter((s) => actifs.has(s.joueur)).raise();
-      boutons.attr('aria-pressed', (s) => etat.choisis.has(s.joueur) ? 'true' : 'false');
+      boutons.attr('aria-pressed', (s) => etat.choisis.has(s.joueur) ? 'true' : 'false')
+        .style('opacity', (s) => actifs.size === 0 || actifs.has(s.joueur) ? 1 : 0.35);
     };
     boutons
       .on('mouseenter', (ev, s) => { etat.survol = s.joueur; appliquer(); })
@@ -931,10 +933,25 @@ dash.draw('graphPoints', {
       const t = document.createElement('strong');
       t.textContent = `Session ${no}${lignesSession[0] ? ' · ' + TN.dateCourte(lignesSession[0].date) : ''}`;
       tip.appendChild(t);
-      for (const h of [...lignesSession].sort((a, b) => b.variation - a.variation)) {
-        const l = document.createElement('span');
-        l.textContent = `${h.joueur} : ${TN.pts(h.apres)} (${TN.signePts(h.variation)})`;
-        tip.appendChild(l);
+      if (etat.choisis.size) {
+        // Joueurs choisis seulement : leurs points à cette session, joué ou non.
+        const valeurs = [...etat.choisis].map((joueur) => {
+          const hist = parJoueur.get(joueur) || [];
+          const ici = hist.find((h) => h.no === no);
+          const avant = hist.filter((h) => h.no <= no);
+          return { joueur, points: avant.length ? avant[avant.length - 1].apres : depart, ici, debut: !avant.length };
+        }).sort((a, b) => b.points - a.points);
+        for (const v of valeurs) {
+          const l = document.createElement('span');
+          l.textContent = `${v.joueur} : ${TN.pts(v.points)} (${v.ici ? TN.signePts(v.ici.variation) : v.debut ? 'pas encore joué' : 'pas joué'})`;
+          tip.appendChild(l);
+        }
+      } else {
+        for (const h of [...lignesSession].sort((a, b) => b.variation - a.variation)) {
+          const l = document.createElement('span');
+          l.textContent = `${h.joueur} : ${TN.pts(h.apres)} (${TN.signePts(h.variation)})`;
+          tip.appendChild(l);
+        }
       }
       tip.hidden = false;
       const [zx, zy] = d3.pointer(ev, zone);
