@@ -329,7 +329,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
       <li><strong>Force d'une équipe.</strong> C'est la moyenne des points des deux coéquipiers au début de la session. Un partenaire fort rend votre équipe favorite : vous gagnez donc moins en gagnant, et perdez plus en perdant.</li>
       <li><strong>Chance prévue.</strong> Avant chaque set, on calcule la chance de gagner de chaque équipe : <code>1 / (1 + 10^(écart de force / <span data-draw="val" data-source="bareme" data-field="echelle" data-row="0">—</span>))</code>. Deux équipes égales ont 50 % chacune ; battre des adversaires plus forts que prévu rapporte donc plus.</li>
       <li><strong>Set complet.</strong> Le gagnant reçoit <code>K × bonus × (1 − sa chance prévue)</code> et le perdant perd la même chose, avec K = <span data-draw="val" data-source="bareme" data-field="k" data-row="0">—</span>. Gagner un set rapporte donc toujours des points.</li>
-      <li><strong>Bonus d'écart.</strong> +<span data-draw="val" data-source="bareme" data-field="bonus_ecart_pct" data-row="0">—</span> % par jeu d'écart au-delà du premier. Contre une équipe de même force, gagner 7-6 rapporte <span data-draw="val" data-decimales="2" data-source="bareme" data-field="gain_7_6" data-row="0">—</span> points, 7-5 ou 6-4 en rapporte <span data-draw="val" data-decimales="2" data-source="bareme" data-field="gain_7_5" data-row="0">—</span> et 6-0 en rapporte <span data-draw="val" data-decimales="2" data-source="bareme" data-field="gain_6_0" data-row="0">—</span>.</li>
+      <li><strong>Bonus d'écart.</strong> +<span data-draw="val" data-source="bareme" data-field="bonus_ecart_pct" data-row="0">—</span> % par jeu d'écart au-delà du premier. Contre une équipe de même force, gagner 7-6 rapporte <span data-draw="val" data-format="points" data-source="bareme" data-field="gain_7_6" data-row="0">—</span> points, 7-5 ou 6-4 en rapporte environ <span data-draw="val" data-format="points" data-source="bareme" data-field="gain_7_5" data-row="0">—</span> et 6-0 en rapporte <span data-draw="val" data-format="points" data-source="bareme" data-field="gain_6_0" data-row="0">—</span>.</li>
       <li><strong>Set partiel.</strong> Il compte pour <span data-draw="val" data-source="bareme" data-field="poids_partiel_pct" data-row="0">—</span> % d'un set complet, sans bonus d'écart. L'équipe en avance le gagne ; une égalité vaut une demi-victoire.</li>
       <li><strong>Équité.</strong> Les deux coéquipiers reçoivent la même variation, et ce que gagne une équipe, l'autre le perd : la moyenne du groupe reste à <span data-draw="val" data-format="points" data-source="bareme" data-field="depart" data-row="0">—</span>. Tous les sets d'une session utilisent les points du début de la session.</li>
     </ul>
@@ -474,7 +474,8 @@ dash.calc('bareme', {
     const bonus_ecart = 0.1;    // +10 % par jeu d'écart au-delà du premier
     const poids_partiel = 0.5;  // un set partiel vaut la moitié d'un set complet
     const seuil = 4;            // sessions minimum pour avoir un rang
-    const gainEgal = (ecart) => Math.round(100 * k * (1 + bonus_ecart * (ecart - 1)) * 0.5) / 100;
+    // Exemples affichés, arrondis à l'unité (le calcul des points, lui, garde les décimales).
+    const gainEgal = (ecart) => Math.round(k * (1 + bonus_ecart * (ecart - 1)) * 0.5);
     return [{
       depart, k, echelle, bonus_ecart, poids_partiel, seuil,
       bonus_ecart_pct: Math.round(bonus_ecart * 100), poids_partiel_pct: Math.round(poids_partiel * 100),
