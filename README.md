@@ -11,6 +11,17 @@ La page est dans `public_html/` et se publie automatiquement sur GitHub Pages à
    (dates au format MM/JJ/AAAA ; les lignes qui n'ont pas 4 joueurs sont ignorées).
 2. Faire un commit et le pousser : les classements, les points et les graphiques se recalculent à l'ouverture de la page.
 
+## Mise à jour automatique des scores
+
+Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du classeur Google toutes les 30 minutes
+(à :17 et :47 de chaque heure ; GitHub peut retarder un passage quand il est très occupé).
+
+- Il garde les colonnes A à H, retire les lignes vides et remplace `public_html/scores.csv` seulement si les scores ont changé, puis republie la page.
+- Il ne change jamais la version de l'application.
+- Si l'export ne ressemble pas à l'onglet attendu (classeur devenu privé, colonnes déplacées, date illisible), il s'arrête sans rien modifier et GitHub signale l'échec.
+- Pour lancer une vérification tout de suite : onglet **Actions** → **Mettre à jour les scores** → **Run workflow**.
+- GitHub met en pause les tâches planifiées d'un repo public après 60 jours sans activité : il suffit de la réactiver dans l'onglet Actions.
+
 ## Version de l'application
 
 La version de l'application (le code de la page : `index.html`) et la date de publication de ce code sont affichées en bas de la page,

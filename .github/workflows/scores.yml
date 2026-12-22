@@ -1,0 +1,72 @@
+name: Mettre à jour les scores
+
+# Toutes les 30 minutes (à :17 et :47, pour éviter les heures pleines où GitHub est chargé),
+# ou à la main depuis l'onglet Actions (« Run workflow »).
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: scores
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.publier.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Télécharger l'onglet Match Entry du classeur Google
+        run: >
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/match-entry.csv"
+          "https://docs.google.com/spreadsheets/d/1DwUiUbViEP-NDv62zkSBMnZjtEo3WxoEd_00Yb3xvMk/export?format=csv&gid=1796550810"
+
+      - name: Préparer scores.csv (colonnes A à H)
+        run: python3 scripts/sheet_to_scores.py "$RUNNER_TEMP/match-entry.csv" public_html/scores.csv public_html/index.html
+
+      - name: Enregistrer si les scores ont changé
+        id: publier
+        run: |
+          if git diff --quiet -- public_html/scores.csv; then
+            echo "Aucun changement dans les scores."
+            git checkout -- public_html/index.html
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add public_html/scores.csv public_html/index.html
+          git commit -m "Données : mise à jour automatique depuis le classeur Google"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  # Un envoi fait par ce workflow ne relance pas « Publier la page » : on publie donc ici.
+  deploy:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public_html
+      - id: deployment
+        uses: actions/deploy-pages@v4
