@@ -1,0 +1,29 @@
+{
+  "league": {
+    "title": "Valentino – T13 Winter Cup",
+    "subtitle": "Tennis en double",
+    "description": "Ligue de tennis en double de l'hiver 2026-2027 au Tennis 13, organisée par Valentino. Les matchs en simple ne sont pas comptés.",
+    "language": "fr-CA"
+  },
+  "ranking": {
+    "minimumSessions": 4,
+    "minimumDuoSessions": 2
+  },
+  "points": {
+    "start": 1000,
+    "pointsPerSet": 32,
+    "scale": 400,
+    "marginBonusPerGame": 0.1,
+    "partialSetWeight": 0.5
+  },
+  "data": {
+    "scoresFile": "scores.csv",
+    "playersFile": "player.csv",
+    "googleSheet": "https://docs.google.com/spreadsheets/d/1DwUiUbViEP-NDv62zkSBMnZjtEo3WxoEd_00Yb3xvMk/edit?gid=1796550810#gid=1796550810",
+    "googleSheetCsvExport": "https://docs.google.com/spreadsheets/d/1DwUiUbViEP-NDv62zkSBMnZjtEo3WxoEd_00Yb3xvMk/export?format=csv&gid=1796550810"
+  },
+  "app": {
+    "version": "1.8",
+    "date": "2026-12-24"
+  }
+}

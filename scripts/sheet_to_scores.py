@@ -1,37 +1,74 @@
 #!/usr/bin/env python3
-"""Copie l'onglet « Match Entry » du classeur Google (exporté en CSV) vers public_html/scores.csv.
+"""Importe l'onglet « Match Entry » du classeur Google vers public_html/scores.csv et public_html/player.csv.
 
-Usage : sheet_to_scores.py EXPORT.csv public_html/scores.csv public_html/index.html
+Usage :
+  python3 scripts/sheet_to_scores.py              télécharge l'export indiqué dans public_html/config.json
+  python3 scripts/sheet_to_scores.py export.csv   utilise un export déjà téléchargé (pour tester)
 
-- Garde seulement les colonnes A à H (les colonnes suivantes répètent l'équipe A).
-- Retire les lignes vides.
-- Met aussi à jour la copie de secours des scores dans index.html (utilisée quand la page est ouverte depuis le disque).
-- Ne touche jamais au numéro ni à la date de version de l'application.
+- scores.csv : les colonnes A à H du classeur (les colonnes suivantes répètent l'équipe A), sans les lignes vides.
+- player.csv : le nom de chaque joueur et son identifiant (PlayerId), un code court tiré au hasard.
+  Le classeur n'a pas d'identifiants : on les retrouve par le nom (sans tenir compte des majuscules
+  ni des espaces en trop). Un nom déjà connu garde son code ; un nouveau nom reçoit un nouveau code,
+  ajouté à la fin du fichier, qui ne changera plus. Plusieurs noms peuvent avoir le même code
+  (autre orthographe du même joueur) : il suffit d'ajouter la ligne à la main.
+- Ne touche ni aux pages ni à la version de l'application.
 - S'arrête sans rien modifier si l'export ne ressemble pas à l'onglet attendu
-  (classeur devenu privé, colonnes déplacées, dates illisibles ou données presque vides).
+  (classeur devenu privé, colonnes déplacées, dates illisibles ou données presque vides)
+  ou si player.csv donne deux codes au même nom.
 """
 import csv
 import io
+import json
 import re
+import secrets
 import sys
+import urllib.request
+from pathlib import Path
 
-ENTETE = [
+RACINE = Path(__file__).resolve().parent.parent
+SITE = RACINE / 'public_html'
+CONFIG = SITE / 'config.json'
+
+COLONNES_CLASSEUR = [
     'Date', 'Team A Player 1', 'Team A Player 2', 'Team B Player 1', 'Team B Player 2',
     'Full Set 1 Score', 'Full Set 2 Score', 'Partial Set Score',
 ]
+COLONNES_JOUEURS = ['Name', 'PlayerId']
+ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'  # sans 0, 1, i, l, o : faciles à confondre
+LONGUEUR_ID = 6
 
 
 def arreter(message):
-    print(f'::error::{message} Rien n\'est modifié.')
+    print(f"::error::{message} Rien n'est modifié.")
     sys.exit(1)
 
 
-def main():
-    export, destination, page = sys.argv[1:4]
-    texte = open(export, encoding='utf-8-sig').read()
-    lignes = list(csv.reader(io.StringIO(texte)))
+def cle(nom):
+    """Clé de comparaison d'un nom : sans espaces en trop, sans tenir compte des majuscules."""
+    return ' '.join(nom.split()).casefold()
 
-    if not lignes or [c.strip() for c in lignes[0][:8]] != ENTETE:
+
+def lire_export(argv, config):
+    if len(argv) > 1:
+        return Path(argv[1]).read_text(encoding='utf-8-sig')
+    url = config['data']['googleSheetCsvExport']
+    with urllib.request.urlopen(url, timeout=60) as reponse:
+        return reponse.read().decode('utf-8-sig')
+
+
+def ecrire_csv(chemin, lignes):
+    sortie = io.StringIO()
+    csv.writer(sortie, lineterminator='\n').writerows(lignes)
+    chemin.write_text(sortie.getvalue(), encoding='utf-8')
+
+
+def main():
+    config = json.loads(CONFIG.read_text(encoding='utf-8'))
+    fichier_scores = SITE / config['data']['scoresFile']
+    fichier_joueurs = SITE / config['data'].get('playersFile', 'player.csv')
+
+    lignes = list(csv.reader(io.StringIO(lire_export(sys.argv, config))))
+    if not lignes or [c.strip() for c in lignes[0][:8]] != COLONNES_CLASSEUR:
         arreter("Entête inattendue : le classeur n'est peut-être plus visible par lien, ou ses colonnes ont changé.")
 
     scores = []
@@ -44,26 +81,49 @@ def main():
     if mauvaises:
         arreter(f'Date absente ou illisible dans {len(mauvaises)} ligne(s), par exemple : {",".join(mauvaises[0])}.')
 
-    actuelles = sum(1 for _ in open(destination, encoding='utf-8')) - 1
+    actuelles = 0
+    if fichier_scores.exists():
+        with fichier_scores.open(encoding='utf-8', newline='') as f:
+            actuelles = sum(1 for _ in csv.DictReader(f))
     if len(scores) < max(1, actuelles // 2):
         arreter(f"L'export ne contient que {len(scores)} ligne(s) au lieu de {actuelles}.")
 
-    sortie = io.StringIO()
-    csv.writer(sortie, lineterminator='\n').writerows([ENTETE] + scores)
-    nouveau = sortie.getvalue()
+    # Identifiants déjà attribués (player.csv), retrouvés par le nom.
+    joueurs = []
+    ids = {}
+    if fichier_joueurs.exists():
+        with fichier_joueurs.open(encoding='utf-8-sig', newline='') as f:
+            for ligne in csv.DictReader(f):
+                nom, ident = (ligne.get('Name') or '').strip(), (ligne.get('PlayerId') or '').strip()
+                if not nom or not ident:
+                    continue
+                k = cle(nom)
+                if k in ids and ids[k] != ident:
+                    arreter(f'player.csv donne deux PlayerId au nom « {nom} » ({ids[k]} et {ident}).')
+                if k not in ids:
+                    ids[k] = ident
+                    joueurs.append([nom, ident])
 
-    with open(destination, 'w', encoding='utf-8', newline='') as f:
-        f.write(nouveau)
+    pris = set(ids.values())
+    nouveaux = []
+    for s in scores:
+        for nom in s[1:5]:
+            if not nom or cle(nom) in ids:
+                continue
+            code = ''.join(secrets.choice(ALPHABET) for _ in range(LONGUEUR_ID))
+            while code in pris:
+                code = ''.join(secrets.choice(ALPHABET) for _ in range(LONGUEUR_ID))
+            ids[cle(nom)] = code
+            pris.add(code)
+            joueurs.append([nom, code])
+            nouveaux.append(f'{nom} → {code}')
 
-    html = open(page, encoding='utf-8').read()
-    motif = re.compile(r'(<script type="text/csv" id="scores-secours">\n)(.*?)(\n</script>)', re.S)
-    if not motif.search(html):
-        arreter("Copie de secours introuvable dans index.html.")
-    html = motif.sub(lambda m: m.group(1) + nouveau.strip() + m.group(3), html, count=1)
-    with open(page, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(html)
+    ecrire_csv(fichier_scores, [COLONNES_CLASSEUR] + scores)
+    ecrire_csv(fichier_joueurs, [COLONNES_JOUEURS] + joueurs)
 
-    print(f'{len(scores)} ligne(s) de scores.')
+    print(f'{len(scores)} ligne(s) de scores, {len(joueurs)} joueur(s) dans {fichier_joueurs.name}.')
+    if nouveaux:
+        print('Nouveaux joueurs : ' + ', '.join(nouveaux))
 
 
 if __name__ == '__main__':

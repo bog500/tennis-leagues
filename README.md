@@ -2,21 +2,73 @@
 
 Classement de la ligue de tennis en double Valentino – T13 Winter Cup (hiver 2026-2027, Tennis 13).
 
-La page est dans `public_html/` et se publie automatiquement sur GitHub Pages à chaque envoi sur la branche `main`.
+Le site est dans `public_html/` et se publie automatiquement sur GitHub Pages à chaque envoi sur la branche `main`.
 
-## Mettre les résultats à jour
+## Contenu du site
 
-1. Remplacer `public_html/scores.csv` en gardant les mêmes colonnes :
-   `Date,Team A Player 1,Team A Player 2,Team B Player 1,Team B Player 2,Full Set 1 Score,Full Set 2 Score,Partial Set Score`
-   (dates au format MM/JJ/AAAA ; les lignes qui n'ont pas 4 joueurs sont ignorées).
-2. Faire un commit et le pousser : les classements, les points et les graphiques se recalculent à l'ouverture de la page.
+| Fichier | Rôle |
+|---|---|
+| `index.html` | Page principale : classements, graphiques, duos et sessions. Chaque nom ouvre la fiche du joueur. |
+| `player.html?id=PlayerId` | Fiche d'un joueur : points, statistiques, faits marquants, partenaires, adversaires et sessions. |
+| `config.json` | Réglages de la ligue (voir plus bas). |
+| `scores.csv` | Résultats, mis à jour automatiquement depuis le classeur Google. |
+| `player.csv` | Nom et PlayerId de chaque joueur, complété automatiquement à chaque nouveau joueur. |
+| `js/moteur.js` | Lit `config.json` et `scores.csv`, lance les calculs et dessine les pages. |
+| `js/calculs.js` | Calculs communs : sessions, système de points, classements, duos. |
+| `js/commun.js` | Outils partagés : formats, tableaux, tri, liens vers les fiches. |
+| `js/index.js`, `js/joueur.js` | Code propre à chaque page. |
+| `css/theme.css`, `css/page.css` | Couleurs (thème clair et sombre) et mise en page. |
+| `d3.v7.min.js` | Bibliothèque des graphiques. |
+
+Pour voir le site sur votre ordinateur, servez le dossier avec un petit serveur web, par exemple
+`python -m http.server` dans `public_html`, puis ouvrez http://localhost:8000 : ouvertes directement depuis le disque,
+les pages ne peuvent pas lire `config.json`, `scores.csv` ni `player.csv`.
+
+## config.json
+
+| Réglage | Rôle |
+|---|---|
+| `league.title`, `league.subtitle`, `league.description`, `league.language` | Nom de la ligue, sous-titre, description sous le titre, langue des pages. |
+| `ranking.minimumSessions` | Sessions minimum pour avoir un rang (4). |
+| `ranking.minimumDuoSessions` | Sessions minimum ensemble pour qu'un duo apparaisse (2). |
+| `points.start` | Points de départ de chaque joueur (1000). |
+| `points.pointsPerSet` | Points en jeu par set complet, le « K » du système (32). |
+| `points.scale` | Écart de force qui donne environ 91 % de chances à l'équipe la plus forte (400). |
+| `points.marginBonusPerGame` | Bonus par jeu d'écart au-delà du premier (0,1 = +10 %). |
+| `points.partialSetWeight` | Poids d'un set partiel par rapport à un set complet (0,5). |
+| `data.scoresFile` | Fichier des résultats (`scores.csv`). |
+| `data.playersFile` | Fichier des PlayerId (`player.csv`). |
+| `data.googleSheet`, `data.googleSheetCsvExport` | Classeur Google et adresse de son export CSV (onglet Match Entry). |
+| `app.version`, `app.date` | Version de l'application et date de sa publication (AAAA-MM-JJ), affichées en bas des pages. |
+
+Changer un réglage de points ou de seuil recalcule tout à l'ouverture des pages.
+
+## scores.csv
+
+Colonnes : `Date,Team A Player 1,Team A Player 2,Team B Player 1,Team B Player 2,Full Set 1 Score,Full Set 2 Score,Partial Set Score`
+(les colonnes A à H de l'onglet Match Entry). Dates au format MM/JJ/AAAA ; les lignes qui n'ont pas 4 joueurs (matchs en simple) sont ignorées.
+
+## player.csv
+
+Colonnes : `Name,PlayerId`, une ligne par nom.
+
+- Le **PlayerId** est un code court tiré au hasard (6 caractères, par exemple `qrumyj`), propre à chaque joueur.
+  C'est lui qui sert dans l'adresse de la fiche : `player.html?id=qrumyj`.
+- Le classeur Google n'en a pas : les pages et l'import retrouvent le code par le nom (sans tenir compte des majuscules ni des espaces en trop).
+- L'import ajoute à la fin du fichier chaque nouveau nom avec un nouveau code, qui ne change plus.
+- Un joueur dont le nom s'écrit autrement dans le classeur (surnom, faute de frappe) compte comme un nouveau joueur.
+  Pour garder un seul joueur, donnez-lui le même code : ajoutez ou corrigez la ligne de ce nom dans `player.csv` avec le PlayerId existant.
+  Les pages affichent alors l'orthographe la plus utilisée.
+- Un nom qui n'est pas dans `player.csv` fonctionne quand même : son nom sert d'identifiant jusqu'au prochain import.
 
 ## Mise à jour automatique des scores
 
 Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du classeur Google toutes les 30 minutes
 (à :17 et :47 de chaque heure ; GitHub peut retarder un passage quand il est très occupé).
 
-- Il garde les colonnes A à H, retire les lignes vides et remplace `public_html/scores.csv` seulement si les scores ont changé, puis republie la page.
+- Il garde les colonnes A à H, retire les lignes vides et met `public_html/scores.csv` à jour ; il ajoute à `public_html/player.csv` le PlayerId de chaque nouveau joueur.
+- Il ne publie que si l'un de ces deux fichiers a changé, puis republie le site.
+- L'adresse du classeur est lue dans `config.json` (`data.googleSheetCsvExport`).
 - Il ne change jamais la version de l'application.
 - Si l'export ne ressemble pas à l'onglet attendu (classeur devenu privé, colonnes déplacées, date illisible), il s'arrête sans rien modifier et GitHub signale l'échec.
 - Pour lancer une vérification tout de suite : onglet **Actions** → **Mettre à jour les scores** → **Run workflow**.
@@ -24,8 +76,8 @@ Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du 
 
 ## Version de l'application
 
-La version de l'application (le code de la page : `index.html`) et la date de publication de ce code sont affichées en bas de la page,
-par exemple `Version de l'application 1.7 - 23 décembre 2026`.
+La version de l'application et la date de publication de son code sont dans `config.json` (`app.version`, `app.date`)
+et s'affichent en bas des pages, par exemple `Version de l'application 1.8 - 24 décembre 2026`.
 
 - Elles changent seulement quand on publie un changement de code (1.0, 1.1, 1.2…).
 - Les données sont séparées : publier seulement un nouveau `scores.csv` ne change ni le numéro ni la date.
@@ -35,6 +87,7 @@ par exemple `Version de l'application 1.7 - 23 décembre 2026`.
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.8 | 24 décembre 2026 | Fiche de chaque joueur (player.html?id=…) et noms cliquables dans les tableaux ; PlayerId des joueurs dans player.csv ; réglages dans config.json ; fichiers CSS et JS séparés |
 | 1.7 | 23 décembre 2026 | Classement par points : date du Peak et du Lowest ; Évolution des points : axe des dates (1er de chaque mois) sous les sessions |
 | 1.6 | 23 décembre 2026 | Toutes les sessions : force de chaque équipe au début de la session (en gris) et points gagnés ou perdus (en vert ou en rouge) |
 | 1.5 | 19 décembre 2026 | Évolution des points : joueurs non choisis plus pâles (légende et courbes), infobulle limitée aux joueurs choisis ; infobulle « Not Ranked » dans les classements ; exemples de gains sans décimales (sans changer de numéro) |

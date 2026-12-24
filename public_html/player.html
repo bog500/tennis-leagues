@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche du joueur</title>
+<meta name="description" content="Fiche d'un joueur de la ligue de tennis en double : points, statistiques, partenaires, adversaires et sessions.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%BE%3C/text%3E%3C/svg%3E">
+<!--
+  Page statique, sans serveur d'application.
+  - Réglages de la ligue (titre, description, points, seuils, version) : config.json
+  - Résultats : scores.csv, et PlayerId de chaque joueur : player.csv
+    (mis à jour automatiquement depuis le classeur Google)
+  - Pour l'ouvrir sur votre ordinateur, servez le dossier avec un petit serveur web
+    (par exemple « python -m http.server » dans ce dossier, puis http://localhost:8000).
+-->
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/page.css">
+<script src="d3.v7.min.js"></script>
+<script src="js/moteur.js"></script>
+</head>
+<body>
+<main id="dash-root">
+<div class="tn tn-fiche">
+  <header id="entete">
+    <nav class="tn-nav">
+      <a class="tn-retour" href="index.html">← Classement</a>
+      <select class="dash-select" id="choix-joueur" data-draw="choixJoueur" aria-label="Voir la fiche d'un autre joueur"></select>
+    </nav>
+    <p class="tn-surtitre" data-config="league.title"></p>
+    <h1 class="tn-title" id="nom-joueur">—</h1>
+  </header>
+
+  <div id="resume-joueur" data-draw="fiche"><p class="tn-msg">Chargement…</p></div>
+
+  <section class="tn-card" id="carte-evolution-joueur" data-si-trouve hidden>
+    <h2 class="tn-h2">Évolution de ses points</h2>
+    <p class="tn-note">Ses points après chacune de ses sessions. Point vert : session en hausse ; point rouge : en baisse. Ligne pointillée : points de départ. Pointez le graphique pour voir une session.</p>
+    <div class="tn-chart tn-chart-joueur" data-draw="graphJoueur"></div>
+  </section>
+
+  <section class="tn-card" id="carte-partenaires" data-si-trouve hidden>
+    <h2 class="tn-h2">Partenaires</h2>
+    <p class="tn-note">Ses résultats avec chaque partenaire. Points : total gagné ou perdu ensemble.</p>
+    <div class="tn-tablewrap">
+      <table class="tn-table">
+        <thead><tr>
+          <th data-field="joueur" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Partenaire</button></th>
+          <th class="tn-num" data-field="sessions" aria-sort="none"><button type="button" class="tn-tri">Sessions</button></th>
+          <th class="tn-num" data-field="sets_g" aria-sort="none"><button type="button" class="tn-tri">Sets</button></th>
+          <th class="tn-num" data-field="pct_sets" aria-sort="none"><button type="button" class="tn-tri">Full-Set Win %</button></th>
+          <th class="tn-num" data-field="pct_jeux" aria-sort="none"><button type="button" class="tn-tri">Overall Games Win%</button></th>
+          <th class="tn-num" data-field="points" aria-sort="none"><button type="button" class="tn-tri">Points</button></th>
+        </tr></thead>
+        <tbody data-draw="fichePartenaires"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tn-card" id="carte-adversaires" data-si-trouve hidden>
+    <h2 class="tn-h2">Adversaires</h2>
+    <p class="tn-note">Ses résultats contre chaque adversaire. Points : total gagné ou perdu contre lui.</p>
+    <div class="tn-tablewrap">
+      <table class="tn-table">
+        <thead><tr>
+          <th data-field="joueur" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Adversaire</button></th>
+          <th class="tn-num" data-field="sessions" aria-sort="none"><button type="button" class="tn-tri">Sessions</button></th>
+          <th class="tn-num" data-field="sets_g" aria-sort="none"><button type="button" class="tn-tri">Sets</button></th>
+          <th class="tn-num" data-field="pct_sets" aria-sort="none"><button type="button" class="tn-tri">Full-Set Win %</button></th>
+          <th class="tn-num" data-field="pct_jeux" aria-sort="none"><button type="button" class="tn-tri">Overall Games Win%</button></th>
+          <th class="tn-num" data-field="points" aria-sort="none"><button type="button" class="tn-tri">Points</button></th>
+        </tr></thead>
+        <tbody data-draw="ficheAdversaires"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tn-card" id="carte-sessions-joueur" data-si-trouve hidden>
+    <h2 class="tn-h2">Toutes ses sessions</h2>
+    <p class="tn-note">Ses scores d'abord. Forces : son équipe contre l'équipe adverse au début de la session. Chance : chance prévue de son équipe de gagner un set.</p>
+    <div class="tn-tablewrap">
+      <table class="tn-table">
+        <thead><tr>
+          <th class="tn-num" data-field="rang_session" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">#</button></th>
+          <th data-field="date" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Date</button></th>
+          <th data-field="partenaire" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Partenaire</button></th>
+          <th data-field="adversaires" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Adversaires</button></th>
+          <th class="tn-num" data-field="set1" aria-sort="none"><button type="button" class="tn-tri">Set 1</button></th>
+          <th class="tn-num" data-field="set2" aria-sort="none"><button type="button" class="tn-tri">Set 2</button></th>
+          <th class="tn-num" data-field="partiel" aria-sort="none"><button type="button" class="tn-tri">Set partiel</button></th>
+          <th class="tn-num" data-field="force" aria-sort="none"><button type="button" class="tn-tri">Forces</button></th>
+          <th class="tn-num" data-field="chance" aria-sort="none"><button type="button" class="tn-tri">Chance</button></th>
+          <th class="tn-num" data-field="variation" aria-sort="none"><button type="button" class="tn-tri">Points</button></th>
+          <th class="tn-num" data-field="apres" aria-sort="none"><button type="button" class="tn-tri">Total</button></th>
+        </tr></thead>
+        <tbody data-draw="ficheSessions"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="tn-version" id="version" data-draw="version"></p>
+</div>
+</main>
+<script src="js/calculs.js"></script>
+<script src="js/commun.js"></script>
+<script src="js/joueur.js"></script>
+</body>
+</html>
