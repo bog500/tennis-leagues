@@ -211,6 +211,8 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .tn-table .tn-nr:hover::after, .tn-table .tn-nr:focus::after { opacity: 1; }
 .tn-table .tn-nr:focus { outline: none; }
 .tn-table .tn-nr:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+.tn-table .tn-gain { margin-left: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.tn-table .tn-force { margin-left: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
 .tn-table .tn-choisi { font-weight: var(--cds-font-weight-medium); }
 .tn-csv-p { margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-caption); }
 .tn-csv { color: var(--color-fg); text-decoration: underline; text-underline-offset: 2px; }
@@ -386,7 +388,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 
   <section class="tn-card" id="carte-sessions" data-embeddable>
     <h2 class="tn-h2">Toutes les sessions</h2>
-    <p class="tn-note">Dans l'ordre de la feuille, scores de l'équipe A d'abord. ⚠ signale une date hors ordre, à vérifier.</p>
+    <p class="tn-note">Dans l'ordre de la feuille, scores de l'équipe A d'abord. En gris à côté de chaque équipe : sa force au début de la session (moyenne des points de ses deux joueurs), puis en vert ou en rouge les points qu'elle a gagnés ou perdus durant la session. ⚠ signale une date hors ordre, à vérifier.</p>
     <div class="tn-filtres">
       <label class="tn-filtre-label" for="filtre-joueur">Joueur</label>
       <select class="dash-select" id="filtre-joueur" data-draw="filtreJoueur" data-source="joueurs" aria-label="Afficher seulement les sessions d'un joueur"></select>
@@ -420,7 +422,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
     </ul>
   </details>
   <p class="tn-pied">Scores tirés de scores.csv. Les classements se recalculent à chaque ouverture de la page.</p>
-  <p class="tn-version" id="version">Version de l'application 1.5 - 19 décembre 2026</p>
+  <p class="tn-version" id="version">Version de l'application 1.6 - 23 décembre 2026</p>
 </div>
 
 <script>
@@ -533,6 +535,24 @@ dash.calc('points_historique', {
       }
     }
     return lignes;
+  }
+});
+
+// Force des équipes : moyenne des points des deux joueurs au début de chaque session.
+dash.calc('forces', {
+  inputs: ['sessions', 'points_historique'],
+  title: 'Force et points des équipes par session',
+  description: "Pour chaque session et chaque équipe : sa force au début de la session (moyenne des points de ses deux joueurs) et les points qu'elle a gagnés ou perdus, arrondis à l'unité.",
+  fn: (sessions, historique) => {
+    const parCle = new Map(historique.map((h) => [`${h.no}|${h.joueur}`, h]));
+    const force = (s, a, b) => Math.round((parCle.get(`${s.no}|${a}`).avant + parCle.get(`${s.no}|${b}`).avant) / 2);
+    // Les deux coéquipiers reçoivent la même variation : on prend celle du premier.
+    const gain = (s, a) => Math.round(parCle.get(`${s.no}|${a}`).variation);
+    return sessions.map((s) => ({
+      no: s.no,
+      force_a: force(s, s.a1, s.a2), gain_a: gain(s, s.a1),
+      force_b: force(s, s.b1, s.b2), gain_b: gain(s, s.b1)
+    }));
   }
 });
 
@@ -1010,7 +1030,7 @@ dash.draw('filtreJoueur', (sel) => {
 });
 
 // Une équipe, avec le joueur choisi en gras.
-TN.equipe = (r, cote) => {
+TN.equipe = (r, cote, forces) => {
   const td = document.createElement('td');
   const noms = [r[cote + '1'], r[cote + '2']].filter(Boolean);
   noms.forEach((n, i) => {
@@ -1018,6 +1038,28 @@ TN.equipe = (r, cote) => {
     if (n === TN.filtreJoueur) { const b = document.createElement('span'); b.className = 'tn-choisi'; b.textContent = n; td.appendChild(b); }
     else td.appendChild(document.createTextNode(n));
   });
+  const f = forces && forces.get(r.no);
+  if (f && f['force_' + cote] != null) {
+    const g = document.createElement('span');
+    g.className = 'tn-force';
+    g.textContent = TN.pts(f['force_' + cote]);
+    g.dataset.source = 'forces';
+    g.dataset.field = 'force_' + cote;
+    g.dataset.where = `no=${r.no}`;
+    g.setAttribute('aria-label', `force ${TN.pts(f['force_' + cote])} points`);
+    td.appendChild(g);
+    const v = f['gain_' + cote];
+    if (v != null) {
+      const e = document.createElement('span');
+      e.className = 'tn-gain ' + (v > 0 ? 'tn-up' : v < 0 ? 'tn-down' : '');
+      e.textContent = TN.signePts(v);
+      e.dataset.source = 'forces';
+      e.dataset.field = 'gain_' + cote;
+      e.dataset.where = `no=${r.no}`;
+      e.setAttribute('aria-label', `${v > 0 ? 'gagné' : v < 0 ? 'perdu' : 'variation'} ${Math.abs(v)} points`);
+      td.appendChild(e);
+    }
+  }
   return td;
 };
 
@@ -1033,6 +1075,8 @@ dash.draw('lignesSessions', (tb) => {
     if (dt && dt.cle < precedente) horsOrdre.add(r.no);
     if (dt) precedente = Math.max(precedente, dt.cle);
   }
+  const df = dash.data('forces');
+  const forces = df.status === 'ok' ? new Map(df.data.map((f) => [f.no, f])) : null;
   const choisi = TN.filtreJoueur;
   const lignes = choisi ? d.data.filter((r) => [r.a1, r.a2, r.b1, r.b2].includes(choisi)) : d.data;
   tb.replaceChildren(...TN.trier('lignesSessions', lignes).map((r) => {
@@ -1046,7 +1090,7 @@ dash.draw('lignesSessions', (tb) => {
       tdDate.appendChild(w);
     }
     tr.append(
-      TN.cellule(r.no, 'tn-num'), tdDate, TN.equipe(r, 'a'), TN.equipe(r, 'b'),
+      TN.cellule(r.no, 'tn-num'), tdDate, TN.equipe(r, 'a', forces), TN.equipe(r, 'b', forces),
       TN.cellule(r.set1 || '—', 'tn-num'), TN.cellule(r.set2 || '—', 'tn-num'), TN.cellule(r.partiel || '—', 'tn-num')
     );
     return tr;

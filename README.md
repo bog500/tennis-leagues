@@ -25,7 +25,7 @@ Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du 
 ## Version de l'application
 
 La version de l'application (le code de la page : `index.html`) et la date de publication de ce code sont affichées en bas de la page,
-par exemple `Version de l'application 1.5 - 19 décembre 2026`.
+par exemple `Version de l'application 1.6 - 23 décembre 2026`.
 
 - Elles changent seulement quand on publie un changement de code (1.0, 1.1, 1.2…).
 - Les données sont séparées : publier seulement un nouveau `scores.csv` ne change ni le numéro ni la date.
@@ -35,6 +35,7 @@ par exemple `Version de l'application 1.5 - 19 décembre 2026`.
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.6 | 23 décembre 2026 | Toutes les sessions : force de chaque équipe au début de la session (en gris) et points gagnés ou perdus (en vert ou en rouge) |
 | 1.5 | 19 décembre 2026 | Évolution des points : joueurs non choisis plus pâles (légende et courbes), infobulle limitée aux joueurs choisis ; infobulle « Not Ranked » dans les classements ; exemples de gains sans décimales (sans changer de numéro) |
 | 1.4 | 19 décembre 2026 | Chiffres W-L-T à côté des pourcentages, résumé du haut sur trois lignes, version de l'application en bas de page |
 | 1.3 | 19 décembre 2026 | 6e carte « Duos formés », date des résultats en haut de la page |
