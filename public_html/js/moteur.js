@@ -86,17 +86,31 @@
     return rep.text();
   }
 
+  // Page ouverte depuis le disque (double-clic) : le navigateur interdit de lire config.json et les CSV.
+  // On charge alors donnees.js, une copie de ces trois fichiers recréée à chaque import des scores.
+  const depuisDisque = location.protocol === 'file:';
+  function chargerCopieLocale() {
+    return new Promise((ok, echec) => {
+      const s = document.createElement('script');
+      s.src = 'donnees.js';
+      s.onload = () => (window.TN_DONNEES ? ok(window.TN_DONNEES) : echec(new Error('donnees.js est vide')));
+      s.onerror = () => echec(new Error('donnees.js introuvable'));
+      document.head.append(s);
+    });
+  }
+
   async function charger() {
     sources.config = { status: 'loading', data: null };
     sources.scores = { status: 'loading', data: [] };
     sources.players = { status: 'loading', data: [] };
     try {
-      const config = JSON.parse(await lireTexte('config.json'));
+      const copie = depuisDisque ? await chargerCopieLocale() : null;
+      const config = copie ? copie.config : JSON.parse(await lireTexte('config.json'));
       window.LIGUE = config;
       sources.config = { status: 'ok', data: config };
       appliquerConfig(config);
       document.dispatchEvent(new CustomEvent('ligue:config', { detail: config }));
-      const [scores, joueurs] = await Promise.all([
+      const [scores, joueurs] = copie ? [copie.scores, copie.players] : await Promise.all([
         lireTexte(config.data.scoresFile || 'scores.csv'),
         // Sans player.csv, les pages fonctionnent encore : le nom sert alors d'identifiant.
         lireTexte(config.data.playersFile || 'player.csv').catch((err) => { console.warn(err); return 'Name,PlayerId'; })
@@ -108,8 +122,8 @@
       if (sources.config.status !== 'ok') sources.config = { status: 'error', data: null };
       sources.scores = { status: 'error', data: [] };
       sources.players = { status: 'error', data: [] };
-      afficherErreur(location.protocol === 'file:'
-        ? "Cette page doit être ouverte par un serveur web : depuis le disque, le navigateur ne peut pas lire config.json ni scores.csv."
+      afficherErreur(depuisDisque
+        ? "Impossible d'ouvrir la page depuis le disque : le fichier donnees.js manque à côté de la page. Il est recréé à chaque import des scores (voir le README)."
         : "Impossible de charger config.json ou le fichier des scores.");
     }
     for (const k of Object.keys(cache)) delete cache[k];

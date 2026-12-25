@@ -4,6 +4,7 @@
 Usage :
   python3 scripts/sheet_to_scores.py              télécharge l'export indiqué dans public_html/config.json
   python3 scripts/sheet_to_scores.py export.csv   utilise un export déjà téléchargé (pour tester)
+  python3 scripts/sheet_to_scores.py --donnees    recrée seulement public_html/donnees.js (après avoir modifié config.json)
 
 - scores.csv : les colonnes A à H du classeur (les colonnes suivantes répètent l'équipe A), sans les lignes vides.
 - player.csv : le nom de chaque joueur et son identifiant (PlayerId), un code court tiré au hasard.
@@ -11,6 +12,8 @@ Usage :
   ni des espaces en trop). Un nom déjà connu garde son code ; un nouveau nom reçoit un nouveau code,
   ajouté à la fin du fichier, qui ne changera plus. Plusieurs noms peuvent avoir le même code
   (autre orthographe du même joueur) : il suffit d'ajouter la ligne à la main.
+- donnees.js : copie de config.json, scores.csv et player.csv, recréée à chaque import. Les pages l'utilisent
+  quand on les ouvre directement depuis le disque (double-clic), où le navigateur ne leur laisse pas lire ces fichiers.
 - Ne touche ni aux pages ni à la version de l'application.
 - S'arrête sans rien modifier si l'export ne ressemble pas à l'onglet attendu
   (classeur devenu privé, colonnes déplacées, dates illisibles ou données presque vides)
@@ -62,7 +65,28 @@ def ecrire_csv(chemin, lignes):
     chemin.write_text(sortie.getvalue(), encoding='utf-8')
 
 
+def ecrire_donnees_locales():
+    """Recrée public_html/donnees.js : copie de config.json, scores.csv et player.csv pour ouvrir les pages sans serveur."""
+    config = json.loads(CONFIG.read_text(encoding='utf-8'))
+    lire = lambda nom: (SITE / nom).read_text(encoding='utf-8') if (SITE / nom).exists() else ''
+    donnees = {
+        'config': config,
+        'scores': lire(config['data']['scoresFile']),
+        'players': lire(config['data'].get('playersFile', 'player.csv')) or 'Name,PlayerId\n',
+    }
+    (SITE / 'donnees.js').write_text(
+        "// Copie de config.json, scores.csv et player.csv, pour ouvrir les pages directement depuis le disque (double-clic) :\n"
+        "// le navigateur ne leur laisse pas lire ces fichiers. Recréée à chaque import des scores, ou avec\n"
+        "// python3 scripts/sheet_to_scores.py --donnees. Ne pas la modifier à la main.\n"
+        "window.TN_DONNEES = " + json.dumps(donnees, ensure_ascii=False, indent=2) + ";\n",
+        encoding='utf-8')
+
+
 def main():
+    if sys.argv[1:] == ['--donnees']:
+        ecrire_donnees_locales()
+        print('donnees.js recréé.')
+        return
     config = json.loads(CONFIG.read_text(encoding='utf-8'))
     fichier_scores = SITE / config['data']['scoresFile']
     fichier_joueurs = SITE / config['data'].get('playersFile', 'player.csv')
@@ -120,6 +144,7 @@ def main():
 
     ecrire_csv(fichier_scores, [COLONNES_CLASSEUR] + scores)
     ecrire_csv(fichier_joueurs, [COLONNES_JOUEURS] + joueurs)
+    ecrire_donnees_locales()
 
     print(f'{len(scores)} ligne(s) de scores, {len(joueurs)} joueur(s) dans {fichier_joueurs.name}.')
     if nouveaux:

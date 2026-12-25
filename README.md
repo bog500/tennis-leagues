@@ -13,6 +13,7 @@ Le site est dans `public_html/` et se publie automatiquement sur GitHub Pages à
 | `config.json` | Réglages de la ligue (voir plus bas). |
 | `scores.csv` | Résultats, mis à jour automatiquement depuis le classeur Google. |
 | `player.csv` | Nom et PlayerId de chaque joueur, complété automatiquement à chaque nouveau joueur. |
+| `donnees.js` | Copie de `config.json`, `scores.csv` et `player.csv`, utilisée seulement quand on ouvre les pages depuis le disque (double-clic). Recréée à chaque import : ne pas la modifier à la main. |
 | `js/moteur.js` | Lit `config.json` et `scores.csv`, lance les calculs et dessine les pages. |
 | `js/calculs.js` | Calculs communs : sessions, système de points, classements, duos. |
 | `js/commun.js` | Outils partagés : formats, tableaux, tri, liens vers les fiches. |
@@ -20,9 +21,15 @@ Le site est dans `public_html/` et se publie automatiquement sur GitHub Pages à
 | `css/theme.css`, `css/page.css` | Couleurs (thème clair et sombre) et mise en page. |
 | `d3.v7.min.js` | Bibliothèque des graphiques. |
 
-Pour voir le site sur votre ordinateur, servez le dossier avec un petit serveur web, par exemple
-`python -m http.server` dans `public_html`, puis ouvrez http://localhost:8000 : ouvertes directement depuis le disque,
-les pages ne peuvent pas lire `config.json`, `scores.csv` ni `player.csv`.
+Pour voir le site sur votre ordinateur, ouvrez `index.html` par un double-clic. Depuis le disque, le navigateur interdit aux pages
+de lire `config.json`, `scores.csv` et `player.csv` : elles lisent alors `donnees.js`, une copie de ces trois fichiers.
+
+- Sur le site en ligne (ou avec un serveur web local), les pages lisent toujours les vrais fichiers et n'utilisent jamais `donnees.js`.
+- L'import automatique recrée `donnees.js` en même temps que `scores.csv` et `player.csv` : les trois restent identiques.
+- Si vous modifiez `config.json`, `scores.csv` ou `player.csv` à la main, recréez la copie avec
+  `python3 scripts/sheet_to_scores.py --donnees` ; sinon, en double-clic, les pages montrent encore l'ancienne version
+  jusqu'au prochain import.
+- Pour voir exactement ce que voit le site en ligne, servez plutôt le dossier : `python -m http.server` dans `public_html`, puis http://localhost:8000.
 
 ## config.json
 
@@ -77,10 +84,10 @@ Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du 
 ## Version de l'application
 
 La version de l'application et la date de publication de son code sont dans `config.json` (`app.version`, `app.date`)
-et s'affichent en bas des pages, par exemple `Version de l'application 1.10 - 24 décembre 2026`.
+et s'affichent en bas des pages, par exemple `Version de l'application 1.11 - 24 décembre 2026`.
 
 - Elles changent seulement quand on publie un changement de code (1.0, 1.1, 1.2…).
-- Le même numéro termine les liens des fichiers CSS et JS dans `index.html` et `player.html` (par exemple `js/joueur.js?v=1.10`) :
+- Le même numéro termine les liens des fichiers CSS et JS dans `index.html` et `player.html` (par exemple `js/joueur.js?v=1.11`) :
   changez-le aussi à chaque nouvelle version, pour que les navigateurs prennent les nouveaux fichiers au lieu de ceux en cache.
 - Les données sont séparées : publier seulement un nouveau `scores.csv` ne change ni le numéro ni la date.
   La date des résultats est affichée en haut de la page (« Résultats à jour au… »).
@@ -89,6 +96,7 @@ et s'affichent en bas des pages, par exemple `Version de l'application 1.10 - 24
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.11 | 24 décembre 2026 | Fiche du joueur : le 1er de chaque mois sous les graphiques d'évolution des points et des pourcentages, comme sur la page principale ; les pages s'ouvrent de nouveau par double-clic (copie des données dans donnees.js) |
 | 1.10 | 24 décembre 2026 | Fiche du joueur : le graphique montre ses % de jeux et de sets (par défaut) ou, avec la bascule, son rang ; case « Ligne de tendance » (courbe lissée) sur le graphique des points |
 | 1.9 | 24 décembre 2026 | Fiche du joueur : évolution de son rang au % de jeux et au % de sets complets, dans un même graphique |
 | 1.8 | 24 décembre 2026 | Fiche de chaque joueur (player.html?id=…) et noms cliquables dans les tableaux ; PlayerId des joueurs dans player.csv ; réglages dans config.json ; fichiers CSS et JS séparés |

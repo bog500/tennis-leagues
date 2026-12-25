@@ -133,22 +133,9 @@ dash.draw('graphPoints', {
     titreX.attr('x', W - droite + 14).attr('y', bas + 9).attr('dy', '0.71em').attr('text-anchor', 'start');
 
     // Axe des dates : le 1er de chaque mois, placé entre les sessions selon les jours écoulés.
-    const jour = (no) => { const r = sessionsInfo.get(no); const dt = r && TN.lireDate(r[0].date); return dt ? Date.UTC(Math.floor(dt.cle / 10000), dt.mois - 1, dt.jour) / 864e5 : null; };
+    const jour = (no) => { const r = sessionsInfo.get(no); return r ? TN.jourDe(r[0].date) : null; };
     const jours = d3.range(1, nbSessions + 1).map((no) => ({ no, j: jour(no) })).filter((v) => v.j != null);
-    const mois = [];
-    if (jours.length) {
-      const debut = new Date(jours[0].j * 864e5), fin = new Date(jours[jours.length - 1].j * 864e5);
-      for (let m = new Date(Date.UTC(debut.getUTCFullYear(), debut.getUTCMonth(), 1)); m <= fin; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1))) {
-        const jm = m.getTime() / 864e5;
-        const avant = jours.filter((v) => v.j <= jm).pop();
-        const apres = jours.find((v) => v.j > jm);
-        let pos = null;
-        if (avant && avant.j === jm) pos = jours.filter((v) => v.j === jm)[0].no;
-        else if (avant && apres) pos = avant.no + (jm - avant.j) / (apres.j - avant.j) * (apres.no - avant.no);
-        else if (!avant && apres) pos = apres.no - 1 + Math.max(0, 1 - (apres.j - jm));
-        if (pos != null) mois.push({ pos, texte: `1er ${TN.mois[m.getUTCMonth()]}` });
-      }
-    }
+    const mois = TN.premiersDuMois(jours);
     const axeDates = couche('tn-axis-dates', 'tn-axis').attr('transform', `translate(0,${bas + 28})`);
     axeDates.selectAll('line').data(mois).join('line')
       .attr('x1', (m) => x(m.pos)).attr('x2', (m) => x(m.pos)).attr('y1', 0).attr('y2', 5);

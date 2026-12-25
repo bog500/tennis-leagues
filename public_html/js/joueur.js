@@ -298,6 +298,23 @@ TN.tendance = (pts) => {
   };
 };
 
+// Axe des dates sous l'axe des sessions : le 1er de chaque mois, placé entre ses sessions selon les jours écoulés
+// (comme sur la page principale), avec un trait pointillé dans le graphique. posMin : début de l'axe des sessions.
+TN.axeMois = (couche, x, haut, bas, sessions, posMin) => {
+  const mois = TN.premiersDuMois(sessions.map((m, k) => ({ no: k + 1, j: TN.jourDe(m.date) })).filter((v) => v.j != null))
+    .map((m) => ({ ...m, pos: Math.max(posMin, m.pos) }));
+  let dernierTexte = -Infinity;
+  for (const m of mois) { m.montrer = x(m.pos) - dernierTexte >= 56; if (m.montrer) dernierTexte = x(m.pos); } // pas d'étiquettes qui se chevauchent
+  const axeDates = couche('tn-axis tn-axis-dates').attr('transform', `translate(0,${bas + 28})`);
+  axeDates.selectAll('line').data(mois).join('line')
+    .attr('x1', (m) => x(m.pos)).attr('x2', (m) => x(m.pos)).attr('y1', 0).attr('y2', 5);
+  axeDates.selectAll('text').data(mois.filter((m) => m.montrer)).join('text')
+    .attr('x', (m) => x(m.pos)).attr('y', 18).attr('text-anchor', 'middle').text((m) => m.texte);
+  couche('tn-mois').selectAll('line').data(mois).join('line')
+    .attr('x1', (m) => x(m.pos)).attr('x2', (m) => x(m.pos)).attr('y1', haut).attr('y2', bas)
+    .style('stroke', 'var(--cds-chart-grid)').style('stroke-dasharray', '2 3');
+};
+
 dash.draw('graphJoueur', {
   mount(el) {
     const section = el.closest('section');
@@ -328,8 +345,8 @@ dash.draw('graphJoueur', {
         : `(courbe lissée ; en ce moment : en ${p > 0 ? 'hausse' : 'baisse'}, environ ${TN.signePts(p)} ${Math.abs(p) > 1 ? 'points' : 'point'} par session)`;
     } else detail.textContent = '';
     const W = Math.max(280, el.clientWidth);
-    const H = Math.max(240, Math.min(360, Math.round(W * 0.42)));
-    const bas = H - 30;
+    const H = Math.max(268, Math.min(388, Math.round(W * 0.42) + 28));
+    const bas = H - 58; // bas du tracé : dessous, l'axe des sessions puis celui des dates
     const ys = pts.map((p) => p.y).concat(tendance ? tendance.courbe.map((c) => c.y) : []);
     const ymin = d3.min(ys), ymax = d3.max(ys);
     const marge = Math.max(10, (ymax - ymin) * 0.08);
@@ -355,6 +372,7 @@ dash.draw('graphJoueur', {
       .call(d3.axisBottom(x).ticks(nbTicks).tickFormat((v) => Number.isInteger(v) ? (v === 0 ? 'Départ' : String(v)) : '').tickSizeOuter(0));
     couche('tn-xtitle').selectAll('text').data(['Session']).join('text').attr('class', 'tn-axis-title')
       .attr('x', W - droite + 14).attr('y', bas + 9).attr('dy', '0.71em').text((t) => t);
+    TN.axeMois(couche, x, 10, bas, f.sessions, 0);
     couche('tn-depart').selectAll('line').data([f.depart]).join('line')
       .attr('x1', gauche).attr('x2', W - droite).attr('y1', (v) => y(v)).attr('y2', (v) => y(v))
       .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
@@ -473,8 +491,8 @@ dash.draw('graphRangs', {
     const nbClasses = j.data.filter((x) => x.classe).length;
 
     const W = Math.max(280, zone.clientWidth || el.clientWidth);
-    const H = Math.max(240, Math.min(360, Math.round(W * 0.42)));
-    const haut = 12, bas = H - 30;
+    const H = Math.max(268, Math.min(388, Math.round(W * 0.42) + 28));
+    const haut = 12, bas = H - 58; // bas du tracé : dessous, l'axe des sessions puis celui des dates
     let y, ticks, fmt;
     if (enRang) {
       const pire = Math.max(2, d3.max(pts, (p) => p.r.nb_classes));
@@ -517,6 +535,8 @@ dash.draw('graphRangs', {
       .call(d3.axisBottom(x).ticks(nbTicks).tickFormat((v) => (Number.isInteger(v) && v >= 1 && v <= n ? String(v) : '')).tickSizeOuter(0));
     couche('tn-xtitle').selectAll('text').data(['Session']).join('text').attr('class', 'tn-axis-title')
       .attr('x', W - droite + 14).attr('y', bas + 9).attr('dy', '0.71em').text((t) => t);
+    // Pas de « Départ » ici : un mois commencé avant sa 1re session est placé au début de l'axe.
+    TN.axeMois(couche, x, haut, bas, f.sessions, n === 1 ? 0 : 1);
     // Repère des 50 % (en %) ; zone « pas encore classé » (en rang).
     couche('tn-repere').selectAll('line').data(enRang ? [] : [50]).join('line')
       .attr('x1', gauche).attr('x2', W - droite).attr('y1', (v) => y(v)).attr('y2', (v) => y(v))

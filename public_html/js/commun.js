@@ -210,3 +210,25 @@ dash.draw('version', (el) => {
   const c = dash.data('config');
   el.textContent = c.status === 'ok' ? `Version de l'application ${c.data.app.version} - ${TN.dateIso(c.data.app.date)}` : '';
 });
+
+// Jour d'une date de session (MM/JJ/AAAA), en nombre de jours : sert à placer les dates sur un axe de sessions.
+TN.jourDe = (date) => { const dt = TN.lireDate(date); return dt ? Date.UTC(Math.floor(dt.cle / 10000), dt.mois - 1, dt.jour) / 864e5 : null; };
+
+// Le 1er de chaque mois sur un axe de sessions, placé entre deux sessions selon les jours écoulés.
+// jours : [{ no, j }] dans l'ordre (no = position sur l'axe, j = TN.jourDe de sa date). Rend [{ pos, texte }].
+TN.premiersDuMois = (jours) => {
+  const mois = [];
+  if (!jours.length) return mois;
+  const debut = new Date(jours[0].j * 864e5), fin = new Date(jours[jours.length - 1].j * 864e5);
+  for (let m = new Date(Date.UTC(debut.getUTCFullYear(), debut.getUTCMonth(), 1)); m <= fin; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1))) {
+    const jm = m.getTime() / 864e5;
+    const avant = jours.filter((v) => v.j <= jm).pop();
+    const apres = jours.find((v) => v.j > jm);
+    let pos = null;
+    if (avant && avant.j === jm) pos = jours.filter((v) => v.j === jm)[0].no;
+    else if (avant && apres) pos = avant.no + (jm - avant.j) / (apres.j - avant.j) * (apres.no - avant.no);
+    else if (!avant && apres) pos = apres.no - 1 + Math.max(0, 1 - (apres.j - jm));
+    if (pos != null) mois.push({ pos, texte: `1er ${TN.mois[m.getUTCMonth()]}` });
+  }
+  return mois;
+};
