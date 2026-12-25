@@ -188,38 +188,73 @@ dash.calc('points', {
 });
 
 // Joueurs : bilan par joueur, chaque set compté à part.
+// Bilan de chaque joueur sur une liste de sessions, classé par % de jeux :
+// sert au classement aux pourcentages et à l'évolution du rang de chaque joueur.
+function bilanJoueurs(sessions, seuil) {
+  const pct = (g, n) => n > 0 ? Math.round(10000 * g / n) / 100 : null;
+  const stats = new Map();
+  for (const s of sessions) {
+    for (const [cote, adv] of [['a', 'b'], ['b', 'a']]) {
+      for (const joueur of [s[cote + '1'], s[cote + '2']]) {
+        const t = stats.get(joueur) ?? { joueur, sessions: 0, sets_joues: 0, sets_gagnes: 0, partiels_joues: 0, partiels_gagnes: 0, partiels_v: 0, partiels_d: 0, partiels_n: 0, jeux_gagnes: 0, jeux_joues: 0 };
+        t.sessions++;
+        t.sets_joues += s.sets_joues; t.sets_gagnes += s['sets_' + cote];
+        t.partiels_joues += s.partiel_joue; t.partiels_gagnes += s['partiel_' + cote];
+        if (s.partiel_joue) { const r = s['partiel_' + cote]; if (r === 1) t.partiels_v++; else if (r === 0) t.partiels_d++; else t.partiels_n++; }
+        t.jeux_gagnes += s['jeux_' + cote]; t.jeux_joues += s['jeux_' + cote] + s['jeux_' + adv];
+        stats.set(joueur, t);
+      }
+    }
+  }
+  const lignes = [...stats.values()].map((t) => ({
+    ...t,
+    ratio: t.jeux_gagnes / t.jeux_joues,
+    ratio_sets: t.sets_joues > 0 ? t.sets_gagnes / t.sets_joues : -1,
+    pct_jeux: pct(t.jeux_gagnes, t.jeux_joues),
+    pct_sets_complets: pct(t.sets_gagnes, t.sets_joues),
+    pct_sets_partiels: pct(t.partiels_gagnes, t.partiels_joues),
+    classe: t.sessions >= seuil, seuil
+  }));
+  lignes.sort((x, y) => (y.classe - x.classe) || (y.ratio - x.ratio) || (y.sessions - x.sessions));
+  let rang = 0;
+  for (const l of lignes) l.rang = l.classe ? ++rang : null;
+  // Rang au % de sets complets, parmi les mêmes joueurs classés (à égalité : % de jeux, puis sessions).
+  const parSets = lignes.filter((l) => l.classe)
+    .sort((x, y) => (y.ratio_sets - x.ratio_sets) || (y.ratio - x.ratio) || (y.sessions - x.sessions));
+  parSets.forEach((l, i) => { l.rang_sets = i + 1; });
+  return lignes;
+}
+
+// Classement aux pourcentages (tableau de la page principale).
 dash.calc('joueurs', {
   inputs: ['sessions', 'bareme'],
   title: 'Bilan par joueur',
   description: "% de jeux, de sets complets et de sets partiels gagnés par joueur, classés par % de jeux.",
+  fn: (sessions, bareme) => bilanJoueurs(sessions, bareme[0].seuil)
+    .map(({ ratio, ratio_sets, rang, rang_sets, ...l }) => ({ rang, ...l, rang_sets: rang_sets ?? null }))
+});
+
+// Évolution du rang aux pourcentages : le rang de chaque joueur juste après chacune de ses sessions.
+dash.calc('rangs_pct', {
+  inputs: ['sessions', 'bareme'],
+  title: 'Évolution du rang aux pourcentages',
+  description: "Après chaque session, rang de ses 4 joueurs au % de jeux et au % de sets complets, parmi les joueurs classés à ce moment.",
   fn: (sessions, bareme) => {
-    const seuil = bareme[0].seuil; // sessions minimum pour avoir un rang
-    const pct = (g, n) => n > 0 ? Math.round(10000 * g / n) / 100 : null;
-    const stats = new Map();
-    for (const s of sessions) {
-      for (const [cote, adv] of [['a', 'b'], ['b', 'a']]) {
-        for (const joueur of [s[cote + '1'], s[cote + '2']]) {
-          const t = stats.get(joueur) ?? { joueur, sessions: 0, sets_joues: 0, sets_gagnes: 0, partiels_joues: 0, partiels_gagnes: 0, partiels_v: 0, partiels_d: 0, partiels_n: 0, jeux_gagnes: 0, jeux_joues: 0 };
-          t.sessions++;
-          t.sets_joues += s.sets_joues; t.sets_gagnes += s['sets_' + cote];
-          t.partiels_joues += s.partiel_joue; t.partiels_gagnes += s['partiel_' + cote];
-          if (s.partiel_joue) { const r = s['partiel_' + cote]; if (r === 1) t.partiels_v++; else if (r === 0) t.partiels_d++; else t.partiels_n++; }
-          t.jeux_gagnes += s['jeux_' + cote]; t.jeux_joues += s['jeux_' + cote] + s['jeux_' + adv];
-          stats.set(joueur, t);
-        }
+    const seuil = bareme[0].seuil;
+    const lignes = [];
+    sessions.forEach((s, k) => {
+      const bilan = bilanJoueurs(sessions.slice(0, k + 1), seuil);
+      const nbClasses = bilan.filter((l) => l.classe).length;
+      for (const joueur of [s.a1, s.a2, s.b1, s.b2]) {
+        const l = bilan.find((x) => x.joueur === joueur);
+        lignes.push({
+          no: s.no, date: s.date, joueur, sessions: l.sessions, classe: l.classe, nb_classes: nbClasses,
+          rang_jeux: l.rang, rang_sets: l.rang_sets ?? null,
+          pct_jeux: l.pct_jeux, pct_sets_complets: l.pct_sets_complets
+        });
       }
-    }
-    const lignes = [...stats.values()].map((t) => ({
-      ...t,
-      ratio: t.jeux_gagnes / t.jeux_joues,
-      pct_jeux: pct(t.jeux_gagnes, t.jeux_joues),
-      pct_sets_complets: pct(t.sets_gagnes, t.sets_joues),
-      pct_sets_partiels: pct(t.partiels_gagnes, t.partiels_joues),
-      classe: t.sessions >= seuil, seuil
-    }));
-    lignes.sort((x, y) => (y.classe - x.classe) || (y.ratio - x.ratio) || (y.sessions - x.sessions));
-    let rang = 0;
-    return lignes.map(({ ratio, ...l }) => ({ rang: l.classe ? ++rang : null, ...l }));
+    });
+    return lignes;
   }
 });
 

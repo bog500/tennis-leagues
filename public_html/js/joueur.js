@@ -345,6 +345,126 @@ dash.draw('graphJoueur', {
   }
 });
 
+// ---- Graphique : son rang aux pourcentages après chaque session ----
+dash.draw('graphRangs', {
+  mount(el) {
+    const legende = TN.el('div', 'tn-legend tn-legend-fixe');
+    for (const [classe, texte] of [['tn-sw-jeux', '% de jeux (Overall Games Win%)'], ['tn-sw-sets', '% de sets (Full-Set Win %)']]) {
+      const item = TN.el('span', 'tn-lg');
+      item.append(TN.el('span', 'tn-sw-forme ' + classe), texte);
+      legende.append(item);
+    }
+    const msg = TN.el('p', 'tn-msg');
+    msg.hidden = true;
+    const zone = TN.el('div', 'tn-zone-rangs');
+    const svg = d3.select(zone).append('svg').attr('role', 'img');
+    const tip = TN.el('div', 'tn-tip');
+    tip.hidden = true;
+    zone.append(tip);
+    el.append(legende, msg, zone);
+    return { legende, msg, zone, svg, tip };
+  },
+  update(el, { legende, msg, zone, svg, tip }) {
+    const d = dash.data('fiche'), r = dash.data('rangs_pct'), j = dash.data('joueurs'), b = dash.data('bareme');
+    const pret = [d, r, j, b].find((x) => x.status !== 'ok') || d;
+    TN.finChargement(el, pret);
+    const vider = (texte) => {
+      svg.selectAll('*').remove(); svg.attr('height', 0); tip.hidden = true;
+      legende.hidden = !!texte; msg.hidden = !texte; msg.textContent = texte || '';
+    };
+    if ([d, r, j, b].some((x) => x.status !== 'ok') || !d.data[0].trouve || !d.data[0].sessions.length) { vider(''); legende.hidden = true; return; }
+    const f = d.data[0], seuil = b.data[0].seuil;
+    const parNo = new Map(r.data.filter((x) => x.joueur === f.nom).map((x) => [x.no, x]));
+    const pts = f.sessions.map((m, i) => ({ i: i + 1, m, r: parNo.get(m.no) })).filter((p) => p.r && p.r.classe);
+    if (!pts.length) {
+      vider(`Pas encore de rang : il apparaîtra après sa ${TN.ordinal(seuil)} session (${TN.pluriel(f.sessions.length, 'session jouée', 'sessions jouées')}).`);
+      return;
+    }
+    vider('');
+    const n = f.sessions.length, debut = pts[0].i;
+    const aujourdhui = j.data.find((x) => x.joueur === f.nom);
+    const nbClasses = j.data.filter((x) => x.classe).length;
+    const W = Math.max(280, zone.clientWidth || el.clientWidth);
+    const H = Math.max(240, Math.min(360, Math.round(W * 0.42)));
+    const haut = 12, bas = H - 30;
+    const pire = d3.max(pts, (p) => p.r.nb_classes);
+    const y = d3.scaleLinear([1, Math.max(2, pire)], [haut, bas - 10]);
+    const pas = Math.max(1, Math.ceil(18 / ((bas - 10 - haut) / Math.max(1, pire - 1))));
+    const ticks = d3.range(1, Math.max(2, pire) + 1).filter((t) => (t - 1) % pas === 0);
+    const testeur = svg.append('text').style('font-size', 'var(--cds-font-size-caption)');
+    const largeurY = d3.max(ticks, (t) => { testeur.text(TN.ordinal(t)); return testeur.node().getComputedTextLength(); }) || 24;
+    testeur.text('Session');
+    const largeurTitre = testeur.node().getComputedTextLength() || 44;
+    testeur.remove();
+    const gauche = largeurY + 12, droite = largeurTitre + 22;
+    const x = d3.scaleLinear(debut === n ? [debut - 1, debut + 1] : [debut, n], [gauche + 8, W - droite]);
+    const dernier = pts[pts.length - 1].r;
+    svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('aria-label', `Rang de ${f.nom} aux pourcentages après chacune de ses sessions depuis la ${TN.ordinal(debut)} : ${TN.ordinal(dernier.rang_jeux)} au % de jeux et ${TN.ordinal(dernier.rang_sets)} au % de sets après sa dernière session.`);
+
+    const couche = (nom) => svg.selectAll(`g.${nom}`).data([0]).join('g').attr('class', nom);
+    couche('tn-grid').selectAll('line').data(ticks).join('line')
+      .attr('x1', gauche).attr('x2', W - droite).attr('y1', (t) => y(t)).attr('y2', (t) => y(t));
+    couche('tn-axis tn-axis-y').attr('transform', `translate(${gauche},0)`)
+      .call(d3.axisLeft(y).tickValues(ticks).tickFormat(TN.ordinal).tickSizeOuter(0));
+    const nbTicks = Math.max(2, Math.min(n - debut + 1, Math.floor((W - gauche - droite) / 34)));
+    couche('tn-axis tn-axis-x').attr('transform', `translate(0,${bas})`)
+      .call(d3.axisBottom(x).ticks(nbTicks).tickFormat((v) => (Number.isInteger(v) && v >= debut && v <= n ? String(v) : '')).tickSizeOuter(0));
+    couche('tn-xtitle').selectAll('text').data(['Session']).join('text').attr('class', 'tn-axis-title')
+      .attr('x', W - droite + 14).attr('y', bas + 9).attr('dy', '0.71em').text((t) => t);
+
+    const series = [
+      { cle: 'rang_jeux', couleur: dash.colors[0] },
+      { cle: 'rang_sets', couleur: dash.colors[1] }
+    ];
+    couche('tn-lignes').selectAll('path').data(series).join('path')
+      .attr('d', (s) => d3.line().x((p) => x(p.i)).y((p) => y(p.r[s.cle]))(pts))
+      .style('fill', 'none').style('stroke', (s) => s.couleur).style('stroke-width', 2).style('stroke-linejoin', 'round');
+    // Carrés pour les sets, plus grands que les ronds des jeux : quand les deux rangs sont égaux,
+    // on voit un rond bleu dans un carré orange.
+    const C = 6, CG = 7.5; // demi-côté du carré, normal et pointé
+    const carres = couche('tn-carres').selectAll('rect').data(pts).join('rect')
+      .attr('x', (p) => x(p.i) - C).attr('y', (p) => y(p.r.rang_sets) - C).attr('width', 2 * C).attr('height', 2 * C).attr('rx', 1.5)
+      .style('fill', dash.colors[1]).style('stroke', 'var(--color-panel)').style('stroke-width', 2);
+    const ronds = couche('tn-ronds').selectAll('circle').data(pts).join('circle')
+      .attr('cx', (p) => x(p.i)).attr('cy', (p) => y(p.r.rang_jeux)).attr('r', 4)
+      .style('fill', dash.colors[0]).style('stroke', 'var(--color-panel)').style('stroke-width', 2);
+
+    const guide = couche('tn-guide-g').selectAll('line').data([0]).join('line').attr('class', 'tn-guide').attr('y1', haut).attr('y2', bas).style('opacity', 0);
+    const capte = couche('tn-capte').selectAll('rect').data([0]).join('rect')
+      .attr('x', gauche).attr('y', 0).attr('width', Math.max(0, W - droite - gauche)).attr('height', bas).style('fill', 'transparent');
+    const montrer = (ev) => {
+      const [px] = d3.pointer(ev, svg.node());
+      const p = pts.reduce((a, q) => (Math.abs(x(q.i) - px) < Math.abs(x(a.i) - px) ? q : a));
+      guide.attr('x1', x(p.i)).attr('x2', x(p.i)).style('opacity', 1);
+      ronds.attr('r', (q) => (q === p ? 5.5 : 4));
+      carres.attr('x', (q) => x(q.i) - (q === p ? CG : C)).attr('y', (q) => y(q.r.rang_sets) - (q === p ? CG : C))
+        .attr('width', (q) => 2 * (q === p ? CG : C)).attr('height', (q) => 2 * (q === p ? CG : C));
+      const lignes = [
+        TN.el('strong', null, `Session ${p.i} · ${TN.dateCourte(p.m.date)}`),
+        TN.el('span', null, `% de jeux : ${TN.ordinal(p.r.rang_jeux)} sur ${p.r.nb_classes} (${TN.pct(p.r.pct_jeux)})`),
+        TN.el('span', null, `% de sets : ${TN.ordinal(p.r.rang_sets)} sur ${p.r.nb_classes} (${TN.pct(p.r.pct_sets_complets)})`)
+      ];
+      // Le classement bouge aussi quand les autres jouent : au dernier point, on donne le rang d'aujourd'hui s'il a changé.
+      if (p === pts[pts.length - 1] && aujourdhui && aujourdhui.classe
+          && (aujourdhui.rang !== p.r.rang_jeux || aujourdhui.rang_sets !== p.r.rang_sets || nbClasses !== p.r.nb_classes)) {
+        lignes.push(TN.el('span', null, `Aujourd'hui : ${TN.ordinal(aujourdhui.rang)} aux jeux, ${TN.ordinal(aujourdhui.rang_sets)} aux sets, sur ${nbClasses}`));
+      }
+      tip.replaceChildren(...lignes);
+      tip.hidden = false;
+      const [zx, zy] = d3.pointer(ev, zone);
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = `${zx + 12 + tw > zone.clientWidth ? Math.max(0, zx - tw - 12) : zx + 12}px`;
+      tip.style.top = `${Math.max(0, Math.min(zy - th / 2, H - th))}px`;
+    };
+    capte.on('pointerenter', montrer).on('pointermove', montrer)
+      .on('pointerleave', () => {
+        tip.hidden = true; guide.style('opacity', 0); ronds.attr('r', 4);
+        carres.attr('x', (q) => x(q.i) - C).attr('y', (q) => y(q.r.rang_sets) - C).attr('width', 2 * C).attr('height', 2 * C);
+      });
+  }
+});
+
 // ---- Tableaux : partenaires, adversaires, sessions ----
 const tableauBilan = (nom, cle) => dash.draw(nom, (tb) => {
   const d = dash.data('fiche');

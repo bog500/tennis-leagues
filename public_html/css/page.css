@@ -115,3 +115,17 @@ a.tn-joueur:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 
 .tn-chart-joueur .tn-guide { stroke: var(--cds-chart-reference); }
 .tn-table td.tn-set-g { font-weight: var(--cds-font-weight-medium); }
 .tn-table td.tn-set-p { color: var(--color-fg-muted); }
+
+/* Rang aux pourcentages : légende fixe (pas de boutons) et formes des séries */
+.tn-legend-fixe .tn-lg { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg); padding: 2px var(--cds-pad-xs); }
+.tn-sw-forme { position: relative; display: inline-block; width: 18px; height: 10px; }
+.tn-sw-forme::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; border-radius: 1px; }
+.tn-sw-forme::after { content: ""; position: absolute; left: 5px; top: 1px; width: 8px; height: 8px; }
+.tn-sw-jeux::before, .tn-sw-jeux::after { background: var(--c1); }
+.tn-sw-jeux::after { border-radius: 50%; }
+.tn-sw-sets::before, .tn-sw-sets::after { background: var(--c2); }
+.tn-sw-sets::after { border-radius: 1.5px; }
+.tn-zone-rangs { position: relative; }
+.tn-legend-fixe[hidden] { display: none; }
+.tn-sw-sets::after { left: 4px; top: 0; width: 10px; height: 10px; }
+.tn-sw-jeux::after { left: 5px; top: 1px; width: 8px; height: 8px; }
