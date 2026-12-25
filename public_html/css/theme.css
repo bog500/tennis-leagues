@@ -1,3 +1,4 @@
+/* Design tokens (colours, type, spacing) for light and dark mode, and the page frame. */
 :root {
   color-scheme: light;
   --color-fg: #191919;
@@ -54,14 +55,13 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); }
-#dash-root { max-width: 1100px; margin: 0 auto; padding: 32px 16px 48px; }
-.dash-skeleton { opacity: 0.35; }
-.tn-pied { margin: var(--cds-gap-xl) 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+#page { max-width: 1100px; margin: 0 auto; padding: 32px 16px 48px; }
+.tn-footer { margin: var(--cds-gap-xl) 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 @media print {
   html, body { background: #fff; }
   .tn-card { break-inside: avoid; }
 }
-.dash-select { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 28px 6px 10px; appearance: none; -webkit-appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
-.dash-select:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.tn-select { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 28px 6px 10px; appearance: none; -webkit-appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+.tn-select:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
 
-#dash-root .tn-pied + .tn-version { margin-top: calc(var(--cds-gap-xs) - var(--cds-gap-lg)); }
+#page .tn-footer + .tn-version { margin-top: calc(var(--cds-gap-xs) - var(--cds-gap-lg)); }

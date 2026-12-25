@@ -7,188 +7,192 @@
 <meta name="description" content="Classement de la ligue de tennis en double.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%BE%3C/text%3E%3C/svg%3E">
 <!--
-  Page statique, sans serveur d'application.
-  - Réglages de la ligue (titre, description, points, seuils, version) : config.json
-  - Résultats : scores.csv, et PlayerId de chaque joueur : player.csv
-    (mis à jour automatiquement depuis le classeur Google)
-  - Pour l'ouvrir sur votre ordinateur, servez le dossier avec un petit serveur web
-    (par exemple « python -m http.server » dans ce dossier, puis http://localhost:8000).
+  Static page, no application server.
+  - League settings (title, description, points, thresholds, version): config.json
+  - Results: scores.csv, and each player's PlayerId: player.csv (updated automatically from the Google Sheet)
+  - Opened from the disk (double-click), the page reads donnees.js, a copy of those three files.
+  - Elements with data-config show a value from config.json; elements with data-value are filled by js/index-page.js.
 -->
-<link rel="stylesheet" href="css/theme.css?v=1.11">
-<link rel="stylesheet" href="css/page.css?v=1.11">
-<script src="d3.v7.min.js"></script>
-<script src="js/moteur.js?v=1.11"></script>
+<link rel="stylesheet" href="css/theme.css?v=1.12">
+<link rel="stylesheet" href="css/page.css?v=1.12">
 </head>
 <body>
-<main id="dash-root">
+<main id="page">
 <div class="tn">
-  <header id="entete">
+  <header>
     <h1 class="tn-title" data-config="league.title"></h1>
-    <p class="tn-desc" id="description" data-config="league.description"></p>
-    <p class="tn-maj" id="mise-a-jour"><svg class="tn-maj-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Résultats à jour au <b data-draw="val" data-format="date" data-source="resume" data-field="derniere_date" data-row="0">—</b> (dernière session).</span></p>
-    <div class="tn-lede" id="resume">
-      <p><b data-draw="val" data-format="joueur" data-source="resume" data-field="meneur" data-row="0">—</b> mène le classement avec <b data-draw="val" data-decimales="2" data-source="resume" data-field="meneur_pct" data-row="0">—</b> % des jeux gagnés en <span data-draw="val" data-source="resume" data-field="meneur_sessions" data-row="0">—</span> sessions.</p>
-      <p><b data-draw="val" data-format="joueur" data-source="resume" data-field="assidu" data-row="0">—</b> est le plus assidu avec <span data-draw="val" data-source="resume" data-field="assidu_sessions" data-row="0">—</span> sessions.</p>
-      <p>Au classement par points, <b data-draw="val" data-format="joueur" data-source="resume" data-field="points_meneur" data-row="0">—</b> est premier avec <b data-draw="val" data-format="points" data-source="resume" data-field="points_meneur_pts" data-row="0">—</b> points.</p>
+    <p class="tn-desc" data-config="league.description"></p>
+    <p class="tn-updated"><svg class="tn-updated-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Résultats à jour au <b data-value="latestDate">—</b> (dernière session).</span></p>
+    <div class="tn-lede" id="summary">
+      <p><b data-value="leader">—</b> mène le classement avec <b data-value="leaderPct">—</b> % des jeux gagnés en <span data-value="leaderSessions">—</span> sessions.</p>
+      <p><b data-value="mostRegular">—</b> est le plus assidu avec <span data-value="mostRegularSessions">—</span> sessions.</p>
+      <p>Au classement par points, <b data-value="pointsLeader">—</b> est premier avec <b data-value="pointsLeaderPoints">—</b> points.</p>
     </div>
   </header>
 
-  <section class="tn-kpis" id="chiffres">
-    <div class="tn-card" id="kpi-sessions" data-embeddable>
+  <section class="tn-kpis" id="key-figures">
+    <div class="tn-card">
       <p class="tn-kpi-label">Sessions</p>
-      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="sessions" data-row="0">—</p></div>
+      <div class="tn-kpi-row"><svg class="tn-kpi-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg><p class="tn-kpi-value" data-value="sessions">—</p></div>
     </div>
-    <div class="tn-card" id="kpi-joueurs" data-embeddable>
+    <div class="tn-card">
       <p class="tn-kpi-label">Joueurs</p>
-      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.25"/><path d="M3.5 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M16.5 14c2.4 0 4 1.9 4 4.6"/></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="joueurs" data-row="0">—</p></div>
+      <div class="tn-kpi-row"><svg class="tn-kpi-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.25"/><path d="M3.5 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M16.5 14c2.4 0 4 1.9 4 4.6"/></svg><p class="tn-kpi-value" data-value="players">—</p></div>
     </div>
-    <div class="tn-card" id="kpi-duos" data-embeddable>
+    <div class="tn-card">
       <p class="tn-kpi-label">Duos formés</p>
-      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 21v-6.2l3.3-6.6a1.2 1.2 0 0 1 2.2 1L8.9 12.5h2.6v4.8L9.5 21"/><path d="M19.5 21v-6.2l-3.3-6.6a1.2 1.2 0 0 0-2.2 1l1.1 3.3h-2.6v4.8l2 3.7"/><path d="M12 2.8v2.4M8.6 4l1.2 1.9M15.4 4l-1.2 1.9"/></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="duos_formes" data-row="0">—</p></div>
+      <div class="tn-kpi-row"><svg class="tn-kpi-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 21v-6.2l3.3-6.6a1.2 1.2 0 0 1 2.2 1L8.9 12.5h2.6v4.8L9.5 21"/><path d="M19.5 21v-6.2l-3.3-6.6a1.2 1.2 0 0 0-2.2 1l1.1 3.3h-2.6v4.8l2 3.7"/><path d="M12 2.8v2.4M8.6 4l1.2 1.9M15.4 4l-1.2 1.9"/></svg><p class="tn-kpi-value" data-value="duosFormed">—</p></div>
     </div>
-    <div class="tn-card" id="kpi-sets" data-embeddable>
+    <div class="tn-card">
       <p class="tn-kpi-label">Sets complets</p>
-      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M5.6 6.4c2.5 1.3 4.1 3.4 4.1 5.6s-1.6 4.3-4.1 5.6M18.4 6.4c-2.5 1.3-4.1 3.4-4.1 5.6s1.6 4.3 4.1 5.6"/></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="sets_complets" data-row="0">—</p></div>
+      <div class="tn-kpi-row"><svg class="tn-kpi-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M5.6 6.4c2.5 1.3 4.1 3.4 4.1 5.6s-1.6 4.3-4.1 5.6M18.4 6.4c-2.5 1.3-4.1 3.4-4.1 5.6s1.6 4.3 4.1 5.6"/></svg><p class="tn-kpi-value" data-value="fullSets">—</p></div>
     </div>
-    <div class="tn-card" id="kpi-partiels" data-embeddable>
+    <div class="tn-card">
       <p class="tn-kpi-label">Sets partiels</p>
-      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.5h10M7 20.5h10"/><path d="M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5"/><path d="M10 18.5h4"/></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="sets_partiels" data-row="0">—</p></div>
+      <div class="tn-kpi-row"><svg class="tn-kpi-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.5h10M7 20.5h10"/><path d="M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5"/><path d="M10 18.5h4"/></svg><p class="tn-kpi-value" data-value="partialSets">—</p></div>
     </div>
-    <div class="tn-card" id="kpi-jeux" data-embeddable>
+    <div class="tn-card">
       <p class="tn-kpi-label">Jeux disputés</p>
-      <div class="tn-kpi-row"><svg class="tn-kpi-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="rotate(40 12 12)"><ellipse cx="12" cy="7.6" rx="4.9" ry="6.1"/><path d="M12 13.7v8.3"/><path d="M10.6 17.5h2.8" /><path class="tn-cordes" d="M10 2.6v10M14 2.6v10M7.6 5.6h8.8M7.2 9.6h9.6"/></g></svg><p class="tn-kpi-value dash-skeleton" data-draw="val" data-source="resume" data-field="jeux_disputes" data-row="0">—</p></div>
+      <div class="tn-kpi-row"><svg class="tn-kpi-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="rotate(40 12 12)"><ellipse cx="12" cy="7.6" rx="4.9" ry="6.1"/><path d="M12 13.7v8.3"/><path d="M10.6 17.5h2.8" /><path class="tn-strings" d="M10 2.6v10M14 2.6v10M7.6 5.6h8.8M7.2 9.6h9.6"/></g></svg><p class="tn-kpi-value" data-value="games">—</p></div>
     </div>
   </section>
 
-  <section class="tn-card" id="carte-points" data-embeddable>
+  <section class="tn-card" id="points-card">
     <h2 class="tn-h2">Classement par points</h2>
-    <p class="tn-note">En date de la dernière session. Chaque set rapporte des points selon la force des adversaires, celle du partenaire et l'écart de jeux (voir le système plus bas). Il faut au moins <span data-draw="val" data-source="bareme" data-field="seuil" data-row="0">—</span> sessions pour avoir un rang. En petit à côté de Peak et Lowest : la date où ce pointage a été atteint (« départ » : c'est le pointage de départ).</p>
-    <div class="tn-tablewrap dash-skeleton">
-      <table class="tn-table" data-source="points" data-row-key="joueur">
+    <p class="tn-note">En date de la dernière session. Chaque set rapporte des points selon la force des adversaires, celle du partenaire et l'écart de jeux (voir le système plus bas). Il faut au moins <span data-value="minSessions">—</span> sessions pour avoir un rang. En petit à côté de Peak et Lowest : la date où ce pointage a été atteint (« départ » : c'est le pointage de départ).</p>
+    <div class="tn-tablewrap">
+      <table class="tn-table">
         <thead><tr>
-          <th class="tn-num" data-field="rang" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Rank</button></th>
-          <th data-field="joueur" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Player</button></th>
-          <th class="tn-num" data-field="points" aria-sort="none"><button type="button" class="tn-tri">Points</button></th>
-          <th class="tn-num" data-field="derniere_variation" aria-sort="none"><button type="button" class="tn-tri">Last Session</button></th>
-          <th class="tn-num" data-field="sommet" aria-sort="none"><button type="button" class="tn-tri">Peak</button></th>
-          <th class="tn-num" data-field="plus_bas" aria-sort="none"><button type="button" class="tn-tri">Lowest</button></th>
-          <th class="tn-num" data-field="sessions" aria-sort="none"><button type="button" class="tn-tri">Sessions Played</button></th>
+          <th class="tn-num" data-sort="rank" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Rank</button></th>
+          <th data-sort="name" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Player</button></th>
+          <th class="tn-num" data-sort="points" aria-sort="none"><button type="button" class="tn-sort">Points</button></th>
+          <th class="tn-num" data-sort="lastChange" aria-sort="none"><button type="button" class="tn-sort">Last Session</button></th>
+          <th class="tn-num" data-sort="peak" aria-sort="none"><button type="button" class="tn-sort">Peak</button></th>
+          <th class="tn-num" data-sort="lowest" aria-sort="none"><button type="button" class="tn-sort">Lowest</button></th>
+          <th class="tn-num" data-sort="sessions" aria-sort="none"><button type="button" class="tn-sort">Sessions Played</button></th>
         </tr></thead>
-        <tbody data-draw="lignesPoints"></tbody>
+        <tbody></tbody>
       </table>
     </div>
   </section>
 
-  <section class="tn-card" id="carte-evolution" data-embeddable>
+  <section class="tn-card" id="evolution-card">
     <h2 class="tn-h2">Évolution des points</h2>
-    <p class="tn-note">Points de chaque joueur après chaque session, dans l'ordre de la feuille ; sous les numéros de session, le 1er de chaque mois. Tout le monde part à <span data-draw="val" data-format="points" data-source="bareme" data-field="depart" data-row="0">—</span> (ligne pointillée). Pointez ou touchez un nom pour suivre un joueur ; pointez le graphique pour voir une session.</p>
-    <div class="tn-evo dash-skeleton" data-draw="graphPoints" data-source="points_historique points"></div>
+    <p class="tn-note">Points de chaque joueur après chaque session, dans l'ordre de la feuille ; sous les numéros de session, le 1er de chaque mois. Tout le monde part à <span data-value="startPoints">—</span> (ligne pointillée). Pointez ou touchez un nom pour suivre un joueur ; pointez le graphique pour voir une session.</p>
+    <div class="tn-evolution tn-line-chart">
+      <div class="tn-legend" id="points-legend" role="group" aria-label="Joueurs : pointez ou appuyez pour mettre en évidence"></div>
+      <div class="tn-chart-area" id="points-chart"></div>
+    </div>
   </section>
 
-  <section class="tn-card tn-systeme" id="carte-systeme" data-embeddable>
+  <section class="tn-card tn-system" id="system-card">
     <h2 class="tn-h2">Le système de points</h2>
     <p class="tn-note">Inspiré du classement Elo des échecs, adapté au double et au score des sets.</p>
     <ul>
-      <li><strong>Départ égal.</strong> Tout le monde commence à <span data-draw="val" data-format="points" data-source="bareme" data-field="depart" data-row="0">—</span> points.</li>
+      <li><strong>Départ égal.</strong> Tout le monde commence à <span data-value="startPoints">—</span> points.</li>
       <li><strong>Force d'une équipe.</strong> C'est la moyenne des points des deux coéquipiers au début de la session. Un partenaire fort rend votre équipe favorite : vous gagnez donc moins en gagnant, et perdez plus en perdant.</li>
-      <li><strong>Chance prévue.</strong> Avant chaque set, on calcule la chance de gagner de chaque équipe : <code>1 / (1 + 10^(écart de force / <span data-draw="val" data-source="bareme" data-field="echelle" data-row="0">—</span>))</code>. Deux équipes égales ont 50 % chacune ; battre des adversaires plus forts que prévu rapporte donc plus.</li>
-      <li><strong>Set complet.</strong> Le gagnant reçoit <code>K × bonus × (1 − sa chance prévue)</code> et le perdant perd la même chose, avec K = <span data-draw="val" data-source="bareme" data-field="k" data-row="0">—</span>. Gagner un set rapporte donc toujours des points.</li>
-      <li><strong>Bonus d'écart.</strong> +<span data-draw="val" data-source="bareme" data-field="bonus_ecart_pct" data-row="0">—</span> % par jeu d'écart au-delà du premier. Contre une équipe de même force, gagner 7-6 rapporte <span data-draw="val" data-format="points" data-source="bareme" data-field="gain_7_6" data-row="0">—</span> points, 7-5 ou 6-4 en rapporte environ <span data-draw="val" data-format="points" data-source="bareme" data-field="gain_7_5" data-row="0">—</span> et 6-0 en rapporte <span data-draw="val" data-format="points" data-source="bareme" data-field="gain_6_0" data-row="0">—</span>.</li>
-      <li><strong>Set partiel.</strong> Il compte pour <span data-draw="val" data-source="bareme" data-field="poids_partiel_pct" data-row="0">—</span> % d'un set complet, sans bonus d'écart. L'équipe en avance le gagne ; une égalité vaut une demi-victoire.</li>
-      <li><strong>Équité.</strong> Les deux coéquipiers reçoivent la même variation, et ce que gagne une équipe, l'autre le perd : la moyenne du groupe reste à <span data-draw="val" data-format="points" data-source="bareme" data-field="depart" data-row="0">—</span>. Tous les sets d'une session utilisent les points du début de la session.</li>
+      <li><strong>Chance prévue.</strong> Avant chaque set, on calcule la chance de gagner de chaque équipe : <code>1 / (1 + 10^(écart de force / <span data-value="scale">—</span>))</code>. Deux équipes égales ont 50 % chacune ; battre des adversaires plus forts que prévu rapporte donc plus.</li>
+      <li><strong>Set complet.</strong> Le gagnant reçoit <code>K × bonus × (1 − sa chance prévue)</code> et le perdant perd la même chose, avec K = <span data-value="pointsPerSet">—</span>. Gagner un set rapporte donc toujours des points.</li>
+      <li><strong>Bonus d'écart.</strong> +<span data-value="marginBonusPct">—</span> % par jeu d'écart au-delà du premier. Contre une équipe de même force, gagner 7-6 rapporte <span data-value="gain76">—</span> points, 7-5 ou 6-4 en rapporte environ <span data-value="gain75">—</span> et 6-0 en rapporte <span data-value="gain60">—</span>.</li>
+      <li><strong>Set partiel.</strong> Il compte pour <span data-value="partialWeightPct">—</span> % d'un set complet, sans bonus d'écart. L'équipe en avance le gagne ; une égalité vaut une demi-victoire.</li>
+      <li><strong>Équité.</strong> Les deux coéquipiers reçoivent la même variation, et ce que gagne une équipe, l'autre le perd : la moyenne du groupe reste à <span data-value="startPoints">—</span>. Tous les sets d'une session utilisent les points du début de la session.</li>
     </ul>
   </section>
 
-  <h2 class="tn-section-title" id="pourcentages">Pourcentages</h2>
+  <h2 class="tn-section-title" id="percentages">Pourcentages</h2>
 
-  <section class="tn-card" id="carte-classement" data-embeddable>
+  <section class="tn-card" id="percent-card">
     <h2 class="tn-h2">Classement aux pourcentages</h2>
-    <p class="tn-note">Classé par Overall Games Win%. Il faut au moins <span data-draw="val" data-source="joueurs" data-field="seuil" data-row="0">—</span> sessions pour avoir un rang ; les autres joueurs sont en gris. En petit à côté de chaque % : W gagnés, L perdus, T sets partiels à égalité (comptés comme demi-victoires).</p>
-    <div class="tn-tablewrap dash-skeleton">
-      <table class="tn-table" data-source="joueurs" data-row-key="joueur">
+    <p class="tn-note">Classé par Overall Games Win%. Il faut au moins <span data-value="minSessions">—</span> sessions pour avoir un rang ; les autres joueurs sont en gris. En petit à côté de chaque % : W gagnés, L perdus, T sets partiels à égalité (comptés comme demi-victoires).</p>
+    <div class="tn-tablewrap">
+      <table class="tn-table">
         <thead><tr>
-          <th class="tn-num" data-field="rang" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Rank</button></th>
-          <th data-field="joueur" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Player</button></th>
-          <th class="tn-num" data-field="pct_jeux" aria-sort="none"><button type="button" class="tn-tri">Overall Games Win%</button></th>
-          <th class="tn-num" data-field="pct_sets_complets" aria-sort="none"><button type="button" class="tn-tri">Full-Set Win %</button></th>
-          <th class="tn-num" data-field="pct_sets_partiels" aria-sort="none"><button type="button" class="tn-tri">Partial-Set Win %</button></th>
-          <th class="tn-num" data-field="sessions" aria-sort="none"><button type="button" class="tn-tri">Sessions Played</button></th>
-          <th class="tn-num" data-field="jeux_joues" aria-sort="none"><button type="button" class="tn-tri">Total Games Played</button></th>
+          <th class="tn-num" data-sort="rank" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Rank</button></th>
+          <th data-sort="name" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Player</button></th>
+          <th class="tn-num" data-sort="gamesPct" aria-sort="none"><button type="button" class="tn-sort">Overall Games Win%</button></th>
+          <th class="tn-num" data-sort="fullSetPct" aria-sort="none"><button type="button" class="tn-sort">Full-Set Win %</button></th>
+          <th class="tn-num" data-sort="partialSetPct" aria-sort="none"><button type="button" class="tn-sort">Partial-Set Win %</button></th>
+          <th class="tn-num" data-sort="sessions" aria-sort="none"><button type="button" class="tn-sort">Sessions Played</button></th>
+          <th class="tn-num" data-sort="gamesPlayed" aria-sort="none"><button type="button" class="tn-sort">Total Games Played</button></th>
         </tr></thead>
-        <tbody data-draw="lignesJoueurs"></tbody>
+        <tbody></tbody>
       </table>
     </div>
   </section>
 
-  <section class="tn-card" id="carte-graphique" data-embeddable>
-    <h2 class="tn-h2"><span data-vue="pct_jeux">Overall Games Win%</span><span data-vue="pct_sets_complets" hidden>Full-Set Win %</span> par joueur</h2>
-    <p class="tn-note"><span data-vue="pct_jeux">Tous les jeux comptent, sets partiels compris.</span><span data-vue="pct_sets_complets" hidden>Sets complets gagnés sur sets complets joués ; les sets partiels ne comptent pas.</span> En gris : moins de <span data-draw="val" data-source="joueurs" data-field="seuil" data-row="0">—</span> sessions.</p>
-    <div class="tn-seg" role="group" aria-label="Mesure affichée dans le graphique">
-      <button type="button" class="tn-seg-btn" data-metrique="pct_jeux" aria-pressed="true">Overall Games Win%</button>
-      <button type="button" class="tn-seg-btn" data-metrique="pct_sets_complets" aria-pressed="false">Full-Set Win %</button>
+  <section class="tn-card" id="percent-chart-card">
+    <h2 class="tn-h2"><span data-measure-text="gamesPct">Overall Games Win%</span><span data-measure-text="fullSetPct" hidden>Full-Set Win %</span> par joueur</h2>
+    <p class="tn-note"><span data-measure-text="gamesPct">Tous les jeux comptent, sets partiels compris.</span><span data-measure-text="fullSetPct" hidden>Sets complets gagnés sur sets complets joués ; les sets partiels ne comptent pas.</span> En gris : moins de <span data-value="minSessions">—</span> sessions.</p>
+    <div class="tn-segmented" role="group" aria-label="Mesure affichée dans le graphique">
+      <button type="button" class="tn-segment" data-measure="gamesPct" aria-pressed="true">Overall Games Win%</button>
+      <button type="button" class="tn-segment" data-measure="fullSetPct" aria-pressed="false">Full-Set Win %</button>
     </div>
-    <div class="tn-chart dash-skeleton" data-draw="graphJoueurs" data-source="joueurs"></div>
+    <div class="tn-chart" id="percent-chart"></div>
   </section>
 
-  <section class="tn-card" id="carte-duos" data-embeddable>
+  <section class="tn-card" id="duos-card">
     <h2 class="tn-h2">Duos</h2>
-    <p class="tn-note">Paires ayant joué au moins <span data-draw="val" data-source="duos" data-field="seuil" data-row="0">—</span> sessions ensemble. En petit à côté de chaque % : W gagnés, L perdus, T sets partiels à égalité.</p>
-    <div class="tn-tablewrap dash-skeleton">
-      <table class="tn-table" data-source="duos" data-row-key="duo">
+    <p class="tn-note">Paires ayant joué au moins <span data-value="minDuoSessions">—</span> sessions ensemble. En petit à côté de chaque % : W gagnés, L perdus, T sets partiels à égalité.</p>
+    <div class="tn-tablewrap">
+      <table class="tn-table">
         <thead><tr>
-          <th data-field="duo" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Duo</button></th>
-          <th class="tn-num" data-field="pct_jeux" aria-sort="none"><button type="button" class="tn-tri">Overall Games Win%</button></th>
-          <th class="tn-num" data-field="pct_sets_complets" aria-sort="none"><button type="button" class="tn-tri">Full-Set Win %</button></th>
-          <th class="tn-num" data-field="pct_sets_partiels" aria-sort="none"><button type="button" class="tn-tri">Partial-Set Win %</button></th>
-          <th class="tn-num" data-field="sessions" aria-sort="none"><button type="button" class="tn-tri">Sessions Played</button></th>
-          <th class="tn-num" data-field="jeux_joues" aria-sort="none"><button type="button" class="tn-tri">Total Games Played</button></th>
+          <th data-sort="label" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Duo</button></th>
+          <th class="tn-num" data-sort="gamesPct" aria-sort="none"><button type="button" class="tn-sort">Overall Games Win%</button></th>
+          <th class="tn-num" data-sort="fullSetPct" aria-sort="none"><button type="button" class="tn-sort">Full-Set Win %</button></th>
+          <th class="tn-num" data-sort="partialSetPct" aria-sort="none"><button type="button" class="tn-sort">Partial-Set Win %</button></th>
+          <th class="tn-num" data-sort="sessions" aria-sort="none"><button type="button" class="tn-sort">Sessions Played</button></th>
+          <th class="tn-num" data-sort="gamesPlayed" aria-sort="none"><button type="button" class="tn-sort">Total Games Played</button></th>
         </tr></thead>
-        <tbody data-draw="lignesDuos"></tbody>
+        <tbody></tbody>
       </table>
     </div>
   </section>
 
-  <section class="tn-card" id="carte-sessions" data-embeddable>
+  <section class="tn-card" id="sessions-card">
     <h2 class="tn-h2">Toutes les sessions</h2>
     <p class="tn-note">Dans l'ordre de la feuille, scores de l'équipe A d'abord. En gris à côté de chaque équipe : sa force au début de la session (moyenne des points de ses deux joueurs), puis en vert ou en rouge les points qu'elle a gagnés ou perdus durant la session. ⚠ signale une date hors ordre, à vérifier.</p>
-    <div class="tn-filtres">
-      <label class="tn-filtre-label" for="filtre-joueur">Joueur</label>
-      <select class="dash-select" id="filtre-joueur" data-draw="filtreJoueur" data-source="joueurs" aria-label="Afficher seulement les sessions d'un joueur"></select>
+    <div class="tn-filters">
+      <label class="tn-filter-label" for="session-filter">Joueur</label>
+      <select class="tn-select" id="session-filter" aria-label="Afficher seulement les sessions d'un joueur"></select>
     </div>
-    <div class="tn-tablewrap dash-skeleton">
-      <table class="tn-table" data-source="sessions" data-row-key="no">
+    <div class="tn-tablewrap">
+      <table class="tn-table">
         <thead><tr>
-          <th class="tn-num" data-field="no" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">#</button></th>
-          <th data-field="date" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Date</button></th>
-          <th data-field="equipe_a" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Équipe A</button></th>
-          <th data-field="equipe_b" aria-sort="none" data-tri="asc"><button type="button" class="tn-tri">Équipe B</button></th>
-          <th class="tn-num" data-field="set1" aria-sort="none"><button type="button" class="tn-tri">Set 1</button></th>
-          <th class="tn-num" data-field="set2" aria-sort="none"><button type="button" class="tn-tri">Set 2</button></th>
-          <th class="tn-num" data-field="partiel" aria-sort="none"><button type="button" class="tn-tri">Set partiel</button></th>
+          <th class="tn-num" data-sort="number" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">#</button></th>
+          <th data-sort="date" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Date</button></th>
+          <th data-sort="teamA" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Équipe A</button></th>
+          <th data-sort="teamB" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Équipe B</button></th>
+          <th class="tn-num" data-sort="set1" aria-sort="none"><button type="button" class="tn-sort">Set 1</button></th>
+          <th class="tn-num" data-sort="set2" aria-sort="none"><button type="button" class="tn-sort">Set 2</button></th>
+          <th class="tn-num" data-sort="partial" aria-sort="none"><button type="button" class="tn-sort">Set partiel</button></th>
         </tr></thead>
-        <tbody data-draw="lignesSessions"></tbody>
+        <tbody></tbody>
       </table>
     </div>
-    <p class="tn-csv-p"><a class="tn-csv" href="scores.csv" download>Télécharger le fichier des scores (CSV)</a></p>
+    <p class="tn-csv-line"><a class="tn-csv" href="scores.csv" download>Télécharger le fichier des scores (CSV)</a></p>
   </section>
 
-  <details class="tn-details" id="calcul">
+  <details class="tn-details" id="how-it-works">
     <summary>Comment c'est calculé</summary>
     <ul>
       <li>Une ligne de la feuille est une session. Il n'y a pas de gagnant de session : chaque set est compté comme un tout, gagné ou perdu.</li>
       <li>Overall Games Win% : jeux gagnés sur jeux joués, sets partiels compris.</li>
       <li>Full-Set Win % : sets complets gagnés sur sets complets joués.</li>
       <li>Partial-Set Win % : sets partiels gagnés sur sets partiels joués. Un set partiel à égalité compte comme une demi-victoire.</li>
-      <li>Il faut au moins <span data-draw="val" data-source="joueurs" data-field="seuil" data-row="0">—</span> sessions pour avoir un rang. Le classement suit l'Overall Games Win%.</li>
+      <li>Il faut au moins <span data-value="minSessions">—</span> sessions pour avoir un rang. Le classement suit l'Overall Games Win%.</li>
       <li>Seules les lignes avec 4 joueurs sont prises en compte : les matchs en simple sont ignorés.</li>
     </ul>
   </details>
-  <p class="tn-pied">Scores tirés de scores.csv. Les classements se recalculent à chaque ouverture de la page.</p>
-  <p class="tn-version" id="version" data-draw="version"></p>
+  <p class="tn-footer">Scores tirés de scores.csv. Les classements se recalculent à chaque ouverture de la page.</p>
+  <p class="tn-version" id="version"></p>
 </div>
 </main>
-<script src="js/calculs.js?v=1.11"></script>
-<script src="js/commun.js?v=1.11"></script>
-<script src="js/index.js?v=1.11"></script>
+<script src="d3.v7.min.js"></script>
+<script src="js/format.js?v=1.12"></script>
+<script src="js/data.js?v=1.12"></script>
+<script src="js/stats.js?v=1.12"></script>
+<script src="js/ui.js?v=1.12"></script>
+<script src="js/charts.js?v=1.12"></script>
+<script src="js/index-page.js?v=1.12"></script>
 </body>
 </html>

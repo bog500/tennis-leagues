@@ -14,10 +14,7 @@ Le site est dans `public_html/` et se publie automatiquement sur GitHub Pages à
 | `scores.csv` | Résultats, mis à jour automatiquement depuis le classeur Google. |
 | `player.csv` | Nom et PlayerId de chaque joueur, complété automatiquement à chaque nouveau joueur. |
 | `donnees.js` | Copie de `config.json`, `scores.csv` et `player.csv`, utilisée seulement quand on ouvre les pages depuis le disque (double-clic). Recréée à chaque import : ne pas la modifier à la main. |
-| `js/moteur.js` | Lit `config.json` et `scores.csv`, lance les calculs et dessine les pages. |
-| `js/calculs.js` | Calculs communs : sessions, système de points, classements, duos. |
-| `js/commun.js` | Outils partagés : formats, tableaux, tri, liens vers les fiches. |
-| `js/index.js`, `js/joueur.js` | Code propre à chaque page. |
+| `js/` | Le code des pages (voir « Le code » plus bas). |
 | `css/theme.css`, `css/page.css` | Couleurs (thème clair et sombre) et mise en page. |
 | `d3.v7.min.js` | Bibliothèque des graphiques. |
 
@@ -30,6 +27,26 @@ de lire `config.json`, `scores.csv` et `player.csv` : elles lisent alors `donnee
   `python3 scripts/sheet_to_scores.py --donnees` ; sinon, en double-clic, les pages montrent encore l'ancienne version
   jusqu'au prochain import.
 - Pour voir exactement ce que voit le site en ligne, servez plutôt le dossier : `python -m http.server` dans `public_html`, puis http://localhost:8000.
+
+## Le code
+
+Le JavaScript est écrit en anglais (noms et commentaires) ; les textes affichés restent en français.
+Les deux pages chargent les mêmes fichiers, dans cet ordre, puis le leur :
+
+| Fichier | Rôle |
+|---|---|
+| `js/format.js` | `Format` : nombres, pourcentages, points et dates écrits à la française. |
+| `js/data.js` | `Data` : lit `config.json`, `scores.csv` et `player.csv` (ou `donnees.js` depuis le disque). |
+| `js/stats.js` | `Stats` : tous les calculs (sessions, système de points, classements, duos, fiche d'un joueur, ligne de tendance). Ne touche pas à la page. |
+| `js/ui.js` | `Ui` : éléments de page, liens vers les fiches, cellules de tableau, tableaux triables, démarrage d'une page. |
+| `js/charts.js` | `Charts` : ce que les graphiques ont en commun (axes, axe des mois, repère du pointeur, infobulle). |
+| `js/index-page.js` | La page principale. |
+| `js/player-page.js` | La fiche d'un joueur. |
+
+Le déroulement est le même sur les deux pages : `Ui.startPage` charge les fichiers, `Stats.computeLeague` calcule toute la ligue,
+puis le code de la page remplit les sections et dessine les graphiques (redessinés quand la largeur change).
+Dans le HTML, `data-config="league.title"` affiche une valeur de `config.json`, `data-value="…"` une valeur remplie par le code de la page,
+et `data-sort="…"` sur un en-tête de tableau indique la valeur utilisée pour trier la colonne.
 
 ## config.json
 
@@ -84,10 +101,10 @@ Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du 
 ## Version de l'application
 
 La version de l'application et la date de publication de son code sont dans `config.json` (`app.version`, `app.date`)
-et s'affichent en bas des pages, par exemple `Version de l'application 1.11 - 24 décembre 2026`.
+et s'affichent en bas des pages, par exemple `Version de l'application 1.12 - 24 décembre 2026`.
 
 - Elles changent seulement quand on publie un changement de code (1.0, 1.1, 1.2…).
-- Le même numéro termine les liens des fichiers CSS et JS dans `index.html` et `player.html` (par exemple `js/joueur.js?v=1.11`) :
+- Le même numéro termine les liens des fichiers CSS et JS dans `index.html` et `player.html` (par exemple `js/player-page.js?v=1.12`) :
   changez-le aussi à chaque nouvelle version, pour que les navigateurs prennent les nouveaux fichiers au lieu de ceux en cache.
 - Les données sont séparées : publier seulement un nouveau `scores.csv` ne change ni le numéro ni la date.
   La date des résultats est affichée en haut de la page (« Résultats à jour au… »).
@@ -96,6 +113,7 @@ et s'affichent en bas des pages, par exemple `Version de l'application 1.11 - 24
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.12 | 24 décembre 2026 | Code JavaScript réécrit, plus simple et en anglais (format, data, stats, ui, charts, une page par fichier) ; mêmes pages, mêmes chiffres |
 | 1.11 | 24 décembre 2026 | Fiche du joueur : le 1er de chaque mois sous les graphiques d'évolution des points et des pourcentages, comme sur la page principale ; les pages s'ouvrent de nouveau par double-clic (copie des données dans donnees.js) |
 | 1.10 | 24 décembre 2026 | Fiche du joueur : le graphique montre ses % de jeux et de sets (par défaut) ou, avec la bascule, son rang ; case « Ligne de tendance » (courbe lissée) sur le graphique des points |
 | 1.9 | 24 décembre 2026 | Fiche du joueur : évolution de son rang au % de jeux et au % de sets complets, dans un même graphique |
