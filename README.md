@@ -9,7 +9,7 @@ Le site est dans `public_html/` et se publie automatiquement sur GitHub Pages à
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Page principale : classements, graphiques, duos et sessions. Chaque nom ouvre la fiche du joueur. |
-| `player.html?id=PlayerId` | Fiche d'un joueur : points, rang aux pourcentages, statistiques, faits marquants, partenaires, adversaires et sessions. |
+| `player.html?id=PlayerId` | Fiche d'un joueur : points, évolution de ses % et de son rang, statistiques, faits marquants, partenaires, adversaires et sessions. |
 | `config.json` | Réglages de la ligue (voir plus bas). |
 | `scores.csv` | Résultats, mis à jour automatiquement depuis le classeur Google. |
 | `player.csv` | Nom et PlayerId de chaque joueur, complété automatiquement à chaque nouveau joueur. |
@@ -77,10 +77,10 @@ Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du 
 ## Version de l'application
 
 La version de l'application et la date de publication de son code sont dans `config.json` (`app.version`, `app.date`)
-et s'affichent en bas des pages, par exemple `Version de l'application 1.9 - 24 décembre 2026`.
+et s'affichent en bas des pages, par exemple `Version de l'application 1.10 - 24 décembre 2026`.
 
 - Elles changent seulement quand on publie un changement de code (1.0, 1.1, 1.2…).
-- Le même numéro termine les liens des fichiers CSS et JS dans `index.html` et `player.html` (par exemple `js/joueur.js?v=1.9`) :
+- Le même numéro termine les liens des fichiers CSS et JS dans `index.html` et `player.html` (par exemple `js/joueur.js?v=1.10`) :
   changez-le aussi à chaque nouvelle version, pour que les navigateurs prennent les nouveaux fichiers au lieu de ceux en cache.
 - Les données sont séparées : publier seulement un nouveau `scores.csv` ne change ni le numéro ni la date.
   La date des résultats est affichée en haut de la page (« Résultats à jour au… »).
@@ -89,6 +89,7 @@ et s'affichent en bas des pages, par exemple `Version de l'application 1.9 - 24 
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.10 | 24 décembre 2026 | Fiche du joueur : le graphique montre ses % de jeux et de sets (par défaut) ou, avec la bascule, son rang ; case « Ligne de tendance » (courbe lissée) sur le graphique des points |
 | 1.9 | 24 décembre 2026 | Fiche du joueur : évolution de son rang au % de jeux et au % de sets complets, dans un même graphique |
 | 1.8 | 24 décembre 2026 | Fiche de chaque joueur (player.html?id=…) et noms cliquables dans les tableaux ; PlayerId des joueurs dans player.csv ; réglages dans config.json ; fichiers CSS et JS séparés |
 | 1.7 | 23 décembre 2026 | Classement par points : date du Peak et du Lowest ; Évolution des points : axe des dates (1er de chaque mois) sous les sessions |

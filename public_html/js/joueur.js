@@ -268,24 +268,70 @@ dash.draw('fiche', (el) => {
 });
 
 // ---- Graphique : ses points après chaque session ----
+// Ligne de tendance (case à cocher) : courbe lissée par régression locale (LOESS).
+// À chaque endroit, on ajuste une petite droite sur les sessions voisines, les plus proches comptant le plus
+// (poids tricube) : la courbe suit les montées et les descentes de la saison sans les hauts et bas de chaque session.
+// Elle donne aussi la direction du moment (pente locale, en points par session).
+TN.TENDANCE_MIN = 3;          // sessions minimum pour tracer une tendance
+TN.TENDANCE_VOISINS = 0.4;    // part des points utilisée autour de chaque endroit (au moins 5 points)
+TN.tendance = (pts) => {
+  const q = Math.min(pts.length, Math.max(5, Math.round(pts.length * TN.TENDANCE_VOISINS)));
+  const local = (x0) => {
+    const h = pts.map((p) => Math.abs(p.i - x0)).sort((a, b) => a - b)[q - 1] * 1.0001 || 1;
+    let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const p of pts) {
+      const u = Math.abs(p.i - x0) / h;
+      if (u >= 1) continue;
+      const w = (1 - u ** 3) ** 3;
+      sw += w; sx += w * p.i; sy += w * p.y; sxx += w * p.i * p.i; sxy += w * p.i * p.y;
+    }
+    const mx = sx / sw, my = sy / sw, vx = sxx / sw - mx * mx;
+    const pente = vx > 1e-9 ? (sxy / sw - mx * my) / vx : 0;
+    return { y: my + pente * (x0 - mx), pente };
+  };
+  const n = pts[pts.length - 1].i;
+  return {
+    a: (i) => local(i).y,
+    pente: (i) => local(i).pente,
+    // Valeur lissée à chaque session (et au départ), reliée ensuite par une courbe douce sans dépassement.
+    courbe: d3.range(0, n + 1).map((i) => ({ i, y: local(i).y }))
+  };
+};
+
 dash.draw('graphJoueur', {
   mount(el) {
+    const section = el.closest('section');
+    const caseTendance = section.querySelector('#tendance-points');
+    const detail = section.querySelector('#tendance-detail');
+    caseTendance.addEventListener('change', () => dash.draw('graphJoueur'));
     const svg = d3.select(el).append('svg').attr('role', 'img');
     const tip = TN.el('div', 'tn-tip');
     tip.hidden = true;
     el.append(tip);
-    return { svg, tip };
+    return { svg, tip, caseTendance, detail };
   },
-  update(el, { svg, tip }) {
+  update(el, { svg, tip, caseTendance, detail }) {
     const d = dash.data('fiche');
     TN.finChargement(el, d);
     if (d.status !== 'ok' || !d.data[0].trouve || !d.data[0].sessions.length) { svg.selectAll('*').remove(); svg.attr('height', 0); return; }
     const f = d.data[0];
     const pts = [{ i: 0, y: f.depart, m: null }, ...f.sessions.map((m, i) => ({ i: i + 1, y: m.apres, m }))];
+    const possible = f.sessions.length >= TN.TENDANCE_MIN;
+    caseTendance.disabled = !possible;
+    if (!possible) caseTendance.checked = false;
+    const tendance = caseTendance.checked ? TN.tendance(pts) : null;
+    if (!possible) detail.textContent = `(à partir de ${TN.TENDANCE_MIN} sessions)`;
+    else if (tendance) {
+      const p = Math.round(tendance.pente(pts.length - 1));
+      detail.textContent = Math.abs(p) <= 1
+        ? '(courbe lissée ; en ce moment : stable)'
+        : `(courbe lissée ; en ce moment : en ${p > 0 ? 'hausse' : 'baisse'}, environ ${TN.signePts(p)} ${Math.abs(p) > 1 ? 'points' : 'point'} par session)`;
+    } else detail.textContent = '';
     const W = Math.max(280, el.clientWidth);
     const H = Math.max(240, Math.min(360, Math.round(W * 0.42)));
     const bas = H - 30;
-    const ymin = d3.min(pts, (p) => p.y), ymax = d3.max(pts, (p) => p.y);
+    const ys = pts.map((p) => p.y).concat(tendance ? tendance.courbe.map((c) => c.y) : []);
+    const ymin = d3.min(ys), ymax = d3.max(ys);
     const marge = Math.max(10, (ymax - ymin) * 0.08);
     const y = d3.scaleLinear([ymin - marge, ymax + marge], [bas, 10]).nice();
     const testeur = svg.append('text').style('font-size', 'var(--cds-font-size-caption)');
@@ -294,15 +340,16 @@ dash.draw('graphJoueur', {
     const largeurTitre = testeur.node().getComputedTextLength() || 44;
     testeur.remove();
     const gauche = largeurY + 12, droite = largeurTitre + 22;
-    const x = d3.scaleLinear([0, pts.length - 1], [gauche, W - droite]);
+    const n = pts.length - 1;
+    const x = d3.scaleLinear([0, n], [gauche, W - droite]);
     svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
       .attr('aria-label', `Points de ${f.nom} après chacune de ses ${f.sessions.length} sessions : de ${TN.pts(f.depart)} au départ à ${TN.pts(pts[pts.length - 1].y)} aujourd'hui.`);
 
-    const couche = (nom) => svg.selectAll(`g.${nom}`).data([0]).join('g').attr('class', nom);
+    // Calque retrouvé par toutes ses classes (« tn-axis tn-axis-y » → g.tn-axis.tn-axis-y) pour être réutilisé à chaque dessin.
+    const couche = (nom) => svg.selectAll(`g.${nom.split(' ').join('.')}`).data([0]).join('g').attr('class', nom);
     couche('tn-grid').selectAll('line').data(y.ticks(5)).join('line')
       .attr('x1', gauche).attr('x2', W - droite).attr('y1', (t) => y(t)).attr('y2', (t) => y(t));
     couche('tn-axis tn-axis-y').attr('transform', `translate(${gauche},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(TN.pts).tickSizeOuter(0));
-    const n = pts.length - 1;
     const nbTicks = Math.max(2, Math.min(n, Math.floor((W - gauche - droite) / 34)));
     couche('tn-axis tn-axis-x').attr('transform', `translate(0,${bas})`)
       .call(d3.axisBottom(x).ticks(nbTicks).tickFormat((v) => Number.isInteger(v) ? (v === 0 ? 'Départ' : String(v)) : '').tickSizeOuter(0));
@@ -311,6 +358,10 @@ dash.draw('graphJoueur', {
     couche('tn-depart').selectAll('line').data([f.depart]).join('line')
       .attr('x1', gauche).attr('x2', W - droite).attr('y1', (v) => y(v)).attr('y2', (v) => y(v))
       .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+    couche('tn-tendance').selectAll('path').data(tendance ? [tendance.courbe] : []).join('path')
+      .attr('d', d3.line().curve(d3.curveMonotoneX).x((c) => x(c.i)).y((c) => y(c.y)))
+      .style('fill', 'none').style('stroke', 'var(--color-fg-muted)').style('stroke-width', 2)
+      .style('stroke-dasharray', '7 5').style('stroke-linecap', 'round').style('stroke-linejoin', 'round');
     couche('tn-ligne').selectAll('path').data([pts]).join('path')
       .attr('d', d3.line().x((p) => x(p.i)).y((p) => y(p.y)))
       .style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2).style('stroke-linejoin', 'round');
@@ -332,7 +383,8 @@ dash.draw('graphJoueur', {
         TN.el('strong', null, `Session ${i} · ${TN.dateCourte(p.m.date)}`),
         TN.el('span', null, `Avec ${p.m.partenaire} contre ${p.m.adversaires}`),
         TN.el('span', null, TN.scoreSession(p.m)),
-        TN.el('span', null, `${TN.pts(p.y)} points (${TN.signePts(p.m.variation)})`)
+        TN.el('span', null, `${TN.pts(p.y)} points (${TN.signePts(p.m.variation)})`),
+        ...(tendance ? [TN.el('span', null, `Tendance : ${TN.pts(Math.round(tendance.a(i)))} points`)] : [])
       );
       tip.hidden = false;
       const [zx, zy] = d3.pointer(ev, el);
@@ -345,9 +397,29 @@ dash.draw('graphJoueur', {
   }
 });
 
-// ---- Graphique : son rang aux pourcentages après chaque session ----
+// ---- Graphique : ses pourcentages (ou son rang) après chaque session ----
+// Bascule « % / Rang » : % par défaut. Les % existent dès sa 1re session ; le rang, après son nombre minimum de sessions.
 dash.draw('graphRangs', {
   mount(el) {
+    const etat = { mode: 'pct' };
+    const note = el.closest('section').querySelector('.tn-note');
+    const seg = TN.el('div', 'tn-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Valeur affichée dans le graphique');
+    const boutons = [['pct', 'Valeur en %'], ['rang', 'Rang']].map(([mode, texte]) => {
+      const b = TN.el('button', 'tn-seg-btn', texte);
+      b.type = 'button';
+      b.dataset.mode = mode;
+      b.setAttribute('aria-pressed', String(mode === etat.mode));
+      b.addEventListener('click', () => {
+        if (etat.mode === mode) return;
+        etat.mode = mode;
+        for (const x of boutons) x.setAttribute('aria-pressed', String(x === b));
+        dash.draw('graphRangs');
+      });
+      seg.append(b);
+      return b;
+    });
     const legende = TN.el('div', 'tn-legend tn-legend-fixe');
     for (const [classe, texte] of [['tn-sw-jeux', '% de jeux (Overall Games Win%)'], ['tn-sw-sets', '% de sets (Full-Set Win %)']]) {
       const item = TN.el('span', 'tn-lg');
@@ -361,92 +433,140 @@ dash.draw('graphRangs', {
     const tip = TN.el('div', 'tn-tip');
     tip.hidden = true;
     zone.append(tip);
-    el.append(legende, msg, zone);
-    return { legende, msg, zone, svg, tip };
+    el.append(seg, legende, msg, zone);
+    return { etat, note, seg, legende, msg, zone, svg, tip };
   },
-  update(el, { legende, msg, zone, svg, tip }) {
+  update(el, { etat, note, seg, legende, msg, zone, svg, tip }) {
     const d = dash.data('fiche'), r = dash.data('rangs_pct'), j = dash.data('joueurs'), b = dash.data('bareme');
     const pret = [d, r, j, b].find((x) => x.status !== 'ok') || d;
     TN.finChargement(el, pret);
+    const enRang = etat.mode === 'rang';
+    const seuil = b.status === 'ok' ? b.data[0].seuil : null;
+    note.textContent = enRang
+      ? `Son rang après chacune de ses sessions, parmi les joueurs classés à ce moment (au moins ${seuil ?? '…'} sessions) : au % de jeux gagnés et au % de sets complets gagnés. 1er en haut. Pointez le graphique pour voir une session.`
+      : "Son % de jeux gagnés et son % de sets complets gagnés depuis le début de la ligue, après chacune de ses sessions. Au-dessus de 50 %, il en gagne plus qu'il n'en perd. Pointez le graphique pour voir une session.";
     const vider = (texte) => {
       svg.selectAll('*').remove(); svg.attr('height', 0); tip.hidden = true;
       legende.hidden = !!texte; msg.hidden = !texte; msg.textContent = texte || '';
     };
-    if ([d, r, j, b].some((x) => x.status !== 'ok') || !d.data[0].trouve || !d.data[0].sessions.length) { vider(''); legende.hidden = true; return; }
-    const f = d.data[0], seuil = b.data[0].seuil;
+    if ([d, r, j, b].some((x) => x.status !== 'ok') || !d.data[0].trouve || !d.data[0].sessions.length) {
+      vider(''); legende.hidden = true; seg.hidden = true; return;
+    }
+    seg.hidden = false;
+    const f = d.data[0];
     const parNo = new Map(r.data.filter((x) => x.joueur === f.nom).map((x) => [x.no, x]));
-    const pts = f.sessions.map((m, i) => ({ i: i + 1, m, r: parNo.get(m.no) })).filter((p) => p.r && p.r.classe);
+    const n = f.sessions.length;
+    const tous = f.sessions.map((m, i) => ({ i: i + 1, m, r: parNo.get(m.no) })).filter((p) => p.r);
+    // En %, toutes ses sessions ; en rang, seulement celles où il était classé.
+    const pts = enRang ? tous.filter((p) => p.r.classe) : tous;
     if (!pts.length) {
-      vider(`Pas encore de rang : il apparaîtra après sa ${TN.ordinal(seuil)} session (${TN.pluriel(f.sessions.length, 'session jouée', 'sessions jouées')}).`);
+      vider(`Pas encore de rang : il apparaîtra après sa ${TN.ordinal(seuil)} session (${TN.pluriel(n, 'session jouée', 'sessions jouées')}). Choisissez « Valeur en % » pour voir ses pourcentages.`);
       return;
     }
     vider('');
-    const n = f.sessions.length, debut = pts[0].i;
+    const series = [
+      { cle: enRang ? 'rang_jeux' : 'pct_jeux', couleur: dash.colors[0] },
+      { cle: enRang ? 'rang_sets' : 'pct_sets_complets', couleur: dash.colors[1] }
+    ];
+    const val = (p, s) => p.r[s.cle];
     const aujourdhui = j.data.find((x) => x.joueur === f.nom);
     const nbClasses = j.data.filter((x) => x.classe).length;
+
     const W = Math.max(280, zone.clientWidth || el.clientWidth);
     const H = Math.max(240, Math.min(360, Math.round(W * 0.42)));
     const haut = 12, bas = H - 30;
-    const pire = d3.max(pts, (p) => p.r.nb_classes);
-    const y = d3.scaleLinear([1, Math.max(2, pire)], [haut, bas - 10]);
-    const pas = Math.max(1, Math.ceil(18 / ((bas - 10 - haut) / Math.max(1, pire - 1))));
-    const ticks = d3.range(1, Math.max(2, pire) + 1).filter((t) => (t - 1) % pas === 0);
+    let y, ticks, fmt;
+    if (enRang) {
+      const pire = Math.max(2, d3.max(pts, (p) => p.r.nb_classes));
+      y = d3.scaleLinear([1, pire], [haut, bas - 10]);
+      const pas = Math.max(1, Math.ceil(18 / ((bas - 10 - haut) / (pire - 1))));
+      ticks = d3.range(1, pire + 1).filter((t) => (t - 1) % pas === 0);
+      fmt = TN.ordinal;
+    } else {
+      // Échelle ajustée aux valeurs, en dizaines, en gardant toujours la ligne des 50 %.
+      const valeurs = pts.flatMap((p) => series.map((s) => val(p, s))).filter((v) => v != null);
+      const mini = Math.max(0, Math.min(50, d3.min(valeurs)) - 2), maxi = Math.min(100, Math.max(50, d3.max(valeurs)) + 2);
+      const pas = Math.ceil(maxi / 10) - Math.floor(mini / 10) > 6 ? 20 : 10;
+      const bas10 = Math.max(0, Math.floor(mini / pas) * pas), haut10 = Math.min(100, Math.ceil(maxi / pas) * pas);
+      y = d3.scaleLinear([bas10, haut10], [bas - 6, haut]);
+      ticks = d3.range(bas10, haut10 + 1, pas);
+      fmt = (v) => `${v} %`;
+    }
     const testeur = svg.append('text').style('font-size', 'var(--cds-font-size-caption)');
-    const largeurY = d3.max(ticks, (t) => { testeur.text(TN.ordinal(t)); return testeur.node().getComputedTextLength(); }) || 24;
+    const largeurY = d3.max(ticks, (t) => { testeur.text(fmt(t)); return testeur.node().getComputedTextLength(); }) || 24;
     testeur.text('Session');
     const largeurTitre = testeur.node().getComputedTextLength() || 44;
     testeur.remove();
     const gauche = largeurY + 12, droite = largeurTitre + 22;
-    const x = d3.scaleLinear(debut === n ? [debut - 1, debut + 1] : [debut, n], [gauche + 8, W - droite]);
+    // Même axe des sessions dans les deux vues (1 à n) : basculer ne déplace pas les points.
+    const x = d3.scaleLinear(n === 1 ? [0, 2] : [1, n], [gauche + 8, W - droite]);
     const dernier = pts[pts.length - 1].r;
     svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
-      .attr('aria-label', `Rang de ${f.nom} aux pourcentages après chacune de ses sessions depuis la ${TN.ordinal(debut)} : ${TN.ordinal(dernier.rang_jeux)} au % de jeux et ${TN.ordinal(dernier.rang_sets)} au % de sets après sa dernière session.`);
+      .attr('aria-label', enRang
+        ? `Rang de ${f.nom} aux pourcentages après chacune de ses sessions : ${TN.ordinal(dernier.rang_jeux)} au % de jeux et ${TN.ordinal(dernier.rang_sets)} au % de sets après sa dernière session.`
+        : `% de jeux et % de sets complets gagnés par ${f.nom} après chacune de ses sessions : ${TN.pct(dernier.pct_jeux)} de jeux et ${TN.pct(dernier.pct_sets_complets)} de sets après sa dernière session.`);
 
-    const couche = (nom) => svg.selectAll(`g.${nom}`).data([0]).join('g').attr('class', nom);
+    // Calque retrouvé par toutes ses classes (« tn-axis tn-axis-y » → g.tn-axis.tn-axis-y) pour être réutilisé à chaque dessin.
+    const couche = (nom) => svg.selectAll(`g.${nom.split(' ').join('.')}`).data([0]).join('g').attr('class', nom);
     couche('tn-grid').selectAll('line').data(ticks).join('line')
       .attr('x1', gauche).attr('x2', W - droite).attr('y1', (t) => y(t)).attr('y2', (t) => y(t));
     couche('tn-axis tn-axis-y').attr('transform', `translate(${gauche},0)`)
-      .call(d3.axisLeft(y).tickValues(ticks).tickFormat(TN.ordinal).tickSizeOuter(0));
-    const nbTicks = Math.max(2, Math.min(n - debut + 1, Math.floor((W - gauche - droite) / 34)));
+      .call(d3.axisLeft(y).tickValues(ticks).tickFormat(fmt).tickSizeOuter(0));
+    const nbTicks = Math.max(2, Math.min(n, Math.floor((W - gauche - droite) / 34)));
     couche('tn-axis tn-axis-x').attr('transform', `translate(0,${bas})`)
-      .call(d3.axisBottom(x).ticks(nbTicks).tickFormat((v) => (Number.isInteger(v) && v >= debut && v <= n ? String(v) : '')).tickSizeOuter(0));
+      .call(d3.axisBottom(x).ticks(nbTicks).tickFormat((v) => (Number.isInteger(v) && v >= 1 && v <= n ? String(v) : '')).tickSizeOuter(0));
     couche('tn-xtitle').selectAll('text').data(['Session']).join('text').attr('class', 'tn-axis-title')
       .attr('x', W - droite + 14).attr('y', bas + 9).attr('dy', '0.71em').text((t) => t);
+    // Repère des 50 % (en %) ; zone « pas encore classé » (en rang).
+    couche('tn-repere').selectAll('line').data(enRang ? [] : [50]).join('line')
+      .attr('x1', gauche).attr('x2', W - droite).attr('y1', (v) => y(v)).attr('y2', (v) => y(v))
+      .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+    const debut = pts[0].i;
+    const zoneNC = enRang && debut > 1 && x(debut) - x(1) >= 70 ? [0] : [];
+    couche('tn-non-classe').selectAll('text').data(zoneNC).join('text').attr('class', 'tn-ref-label')
+      .attr('x', (x(1) + x(debut)) / 2 - 4).attr('y', (haut + bas) / 2).attr('text-anchor', 'middle').text('Pas encore classé');
 
-    const series = [
-      { cle: 'rang_jeux', couleur: dash.colors[0] },
-      { cle: 'rang_sets', couleur: dash.colors[1] }
-    ];
     couche('tn-lignes').selectAll('path').data(series).join('path')
-      .attr('d', (s) => d3.line().x((p) => x(p.i)).y((p) => y(p.r[s.cle]))(pts))
+      .attr('d', (s) => d3.line().defined((p) => val(p, s) != null).x((p) => x(p.i)).y((p) => y(val(p, s)))(pts))
       .style('fill', 'none').style('stroke', (s) => s.couleur).style('stroke-width', 2).style('stroke-linejoin', 'round');
-    // Carrés pour les sets, plus grands que les ronds des jeux : quand les deux rangs sont égaux,
+    // Carrés pour les sets, plus grands que les ronds des jeux : quand les deux valeurs se rejoignent,
     // on voit un rond bleu dans un carré orange.
-    const C = 6, CG = 7.5; // demi-côté du carré, normal et pointé
-    const carres = couche('tn-carres').selectAll('rect').data(pts).join('rect')
-      .attr('x', (p) => x(p.i) - C).attr('y', (p) => y(p.r.rang_sets) - C).attr('width', 2 * C).attr('height', 2 * C).attr('rx', 1.5)
+    // Marqueurs plus petits quand les sessions sont serrées (téléphone, longue saison).
+    const serre = n > 1 && (x(n) - x(1)) / (n - 1) < 18;
+    const C = serre ? 4.5 : 6, CG = C + 1.5; // demi-côté du carré, normal et pointé
+    const R = serre ? 3 : 4, RG = R + 1.5;   // rayon du rond, normal et pointé
+    const avecSets = pts.filter((p) => val(p, series[1]) != null);
+    const avecJeux = pts.filter((p) => val(p, series[0]) != null);
+    const carres = couche('tn-carres').selectAll('rect').data(avecSets).join('rect')
+      .attr('x', (p) => x(p.i) - C).attr('y', (p) => y(val(p, series[1])) - C).attr('width', 2 * C).attr('height', 2 * C).attr('rx', 1.5)
       .style('fill', dash.colors[1]).style('stroke', 'var(--color-panel)').style('stroke-width', 2);
-    const ronds = couche('tn-ronds').selectAll('circle').data(pts).join('circle')
-      .attr('cx', (p) => x(p.i)).attr('cy', (p) => y(p.r.rang_jeux)).attr('r', 4)
+    const ronds = couche('tn-ronds').selectAll('circle').data(avecJeux).join('circle')
+      .attr('cx', (p) => x(p.i)).attr('cy', (p) => y(val(p, series[0]))).attr('r', R)
       .style('fill', dash.colors[0]).style('stroke', 'var(--color-panel)').style('stroke-width', 2);
 
     const guide = couche('tn-guide-g').selectAll('line').data([0]).join('line').attr('class', 'tn-guide').attr('y1', haut).attr('y2', bas).style('opacity', 0);
     const capte = couche('tn-capte').selectAll('rect').data([0]).join('rect')
       .attr('x', gauche).attr('y', 0).attr('width', Math.max(0, W - droite - gauche)).attr('height', bas).style('fill', 'transparent');
+    const marquer = (p) => {
+      ronds.attr('r', (q) => (q === p ? RG : R));
+      carres.attr('x', (q) => x(q.i) - (q === p ? CG : C)).attr('y', (q) => y(val(q, series[1])) - (q === p ? CG : C))
+        .attr('width', (q) => 2 * (q === p ? CG : C)).attr('height', (q) => 2 * (q === p ? CG : C));
+    };
+    const rang = (rg, nb) => (rg ? `${TN.ordinal(rg)} sur ${nb}` : 'pas encore classé');
     const montrer = (ev) => {
       const [px] = d3.pointer(ev, svg.node());
       const p = pts.reduce((a, q) => (Math.abs(x(q.i) - px) < Math.abs(x(a.i) - px) ? q : a));
       guide.attr('x1', x(p.i)).attr('x2', x(p.i)).style('opacity', 1);
-      ronds.attr('r', (q) => (q === p ? 5.5 : 4));
-      carres.attr('x', (q) => x(q.i) - (q === p ? CG : C)).attr('y', (q) => y(q.r.rang_sets) - (q === p ? CG : C))
-        .attr('width', (q) => 2 * (q === p ? CG : C)).attr('height', (q) => 2 * (q === p ? CG : C));
-      const lignes = [
-        TN.el('strong', null, `Session ${p.i} · ${TN.dateCourte(p.m.date)}`),
-        TN.el('span', null, `% de jeux : ${TN.ordinal(p.r.rang_jeux)} sur ${p.r.nb_classes} (${TN.pct(p.r.pct_jeux)})`),
-        TN.el('span', null, `% de sets : ${TN.ordinal(p.r.rang_sets)} sur ${p.r.nb_classes} (${TN.pct(p.r.pct_sets_complets)})`)
-      ];
-      // Le classement bouge aussi quand les autres jouent : au dernier point, on donne le rang d'aujourd'hui s'il a changé.
-      if (p === pts[pts.length - 1] && aujourdhui && aujourdhui.classe
+      marquer(p);
+      const lignes = [TN.el('strong', null, `Session ${p.i} · ${TN.dateCourte(p.m.date)}`)];
+      for (const [nom, pct, rg] of [['jeux', p.r.pct_jeux, p.r.rang_jeux], ['sets', p.r.pct_sets_complets, p.r.rang_sets]]) {
+        const valeurPct = pct == null ? 'aucun set complet' : TN.pct(pct);
+        lignes.push(TN.el('span', null, enRang
+          ? `% de ${nom} : ${rang(rg, p.r.nb_classes)} (${valeurPct})`
+          : `% de ${nom} : ${valeurPct} · ${rang(rg, p.r.nb_classes)}`));
+      }
+      // Le rang bouge aussi quand les autres jouent : au dernier point, on donne le rang d'aujourd'hui s'il a changé.
+      if (enRang && p === pts[pts.length - 1] && aujourdhui && aujourdhui.classe
           && (aujourdhui.rang !== p.r.rang_jeux || aujourdhui.rang_sets !== p.r.rang_sets || nbClasses !== p.r.nb_classes)) {
         lignes.push(TN.el('span', null, `Aujourd'hui : ${TN.ordinal(aujourdhui.rang)} aux jeux, ${TN.ordinal(aujourdhui.rang_sets)} aux sets, sur ${nbClasses}`));
       }
@@ -458,10 +578,7 @@ dash.draw('graphRangs', {
       tip.style.top = `${Math.max(0, Math.min(zy - th / 2, H - th))}px`;
     };
     capte.on('pointerenter', montrer).on('pointermove', montrer)
-      .on('pointerleave', () => {
-        tip.hidden = true; guide.style('opacity', 0); ronds.attr('r', 4);
-        carres.attr('x', (q) => x(q.i) - C).attr('y', (q) => y(q.r.rang_sets) - C).attr('width', 2 * C).attr('height', 2 * C);
-      });
+      .on('pointerleave', () => { tip.hidden = true; guide.style('opacity', 0); marquer(null); });
   }
 });
 

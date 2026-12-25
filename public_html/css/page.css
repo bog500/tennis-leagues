@@ -126,6 +126,14 @@ a.tn-joueur:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 
 .tn-sw-sets::before, .tn-sw-sets::after { background: var(--c2); }
 .tn-sw-sets::after { border-radius: 1.5px; }
 .tn-zone-rangs { position: relative; }
-.tn-legend-fixe[hidden] { display: none; }
+.tn-legend-fixe[hidden], .tn-seg[hidden] { display: none; }
 .tn-sw-sets::after { left: 4px; top: 0; width: 10px; height: 10px; }
 .tn-sw-jeux::after { left: 5px; top: 1px; width: 8px; height: 8px; }
+
+/* Case « Ligne de tendance » du graphique des points */
+.tn-case { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg); margin-bottom: var(--cds-gap-md); cursor: pointer; }
+.tn-case input { margin: 0; accent-color: var(--color-fg); }
+.tn-case input:disabled, .tn-case input:disabled ~ * { cursor: default; }
+.tn-case:has(input:disabled) { color: var(--color-fg-muted); cursor: default; }
+.tn-case-detail { color: var(--color-fg-muted); }
+.tn-sw-tendance { display: inline-block; width: 20px; height: 0; border-top: 2px dashed var(--color-fg-muted); margin: 0 2px; }

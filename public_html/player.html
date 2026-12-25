@@ -14,10 +14,10 @@
   - Pour l'ouvrir sur votre ordinateur, servez le dossier avec un petit serveur web
     (par exemple « python -m http.server » dans ce dossier, puis http://localhost:8000).
 -->
-<link rel="stylesheet" href="css/theme.css?v=1.9">
-<link rel="stylesheet" href="css/page.css?v=1.9">
+<link rel="stylesheet" href="css/theme.css?v=1.10">
+<link rel="stylesheet" href="css/page.css?v=1.10">
 <script src="d3.v7.min.js"></script>
-<script src="js/moteur.js?v=1.9"></script>
+<script src="js/moteur.js?v=1.10"></script>
 </head>
 <body>
 <main id="dash-root">
@@ -36,12 +36,13 @@
   <section class="tn-card" id="carte-evolution-joueur" data-si-trouve hidden>
     <h2 class="tn-h2">Évolution de ses points</h2>
     <p class="tn-note">Ses points après chacune de ses sessions. Point vert : session en hausse ; point rouge : en baisse. Ligne pointillée : points de départ. Pointez le graphique pour voir une session.</p>
+    <label class="tn-case"><input type="checkbox" id="tendance-points"><span class="tn-sw-tendance" aria-hidden="true"></span> Ligne de tendance <span class="tn-case-detail" id="tendance-detail"></span></label>
     <div class="tn-chart tn-chart-joueur" data-draw="graphJoueur"></div>
   </section>
 
   <section class="tn-card" id="carte-rangs-joueur" data-si-trouve hidden>
-    <h2 class="tn-h2">Évolution de son rang aux pourcentages</h2>
-    <p class="tn-note">Son rang après chacune de ses sessions, parmi les joueurs classés à ce moment (au moins <span data-config="ranking.minimumSessions">4</span> sessions) : au % de jeux gagnés et au % de sets complets gagnés. 1er en haut. Pointez le graphique pour voir une session.</p>
+    <h2 class="tn-h2">Évolution de ses pourcentages</h2>
+    <p class="tn-note">Son % de jeux gagnés et son % de sets complets gagnés après chacune de ses sessions.</p>
     <div class="tn-chart tn-chart-joueur" data-draw="graphRangs"></div>
   </section>
 
@@ -107,8 +108,8 @@
   <p class="tn-version" id="version" data-draw="version"></p>
 </div>
 </main>
-<script src="js/calculs.js?v=1.9"></script>
-<script src="js/commun.js?v=1.9"></script>
-<script src="js/joueur.js?v=1.9"></script>
+<script src="js/calculs.js?v=1.10"></script>
+<script src="js/commun.js?v=1.10"></script>
+<script src="js/joueur.js?v=1.10"></script>
 </body>
 </html>
