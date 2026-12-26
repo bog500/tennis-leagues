@@ -10,6 +10,7 @@ Le site est dans `public_html/` et se publie automatiquement sur GitHub Pages à
 |---|---|
 | `index.html` | Page principale : classements, graphiques, duos et sessions. Chaque nom ouvre la fiche du joueur. |
 | `player.html?id=PlayerId` | Fiche d'un joueur : points, évolution de ses % et de son rang, statistiques, faits marquants, partenaires, adversaires et sessions. |
+| `matchups.html` | Former les équipes d'une soirée : on coche les joueurs présents (un multiple de 4), le site propose des matchs de 2 contre 2 serrés, avec la chance de chaque équipe ; on peut changer les équipes. |
 | `config.json` | Réglages de la ligue (voir plus bas). |
 | `scores.csv` | Résultats, mis à jour automatiquement depuis le classeur Google. |
 | `player.csv` | Nom et PlayerId de chaque joueur, complété automatiquement à chaque nouveau joueur. |
@@ -40,13 +41,31 @@ Les deux pages chargent les mêmes fichiers, dans cet ordre, puis le leur :
 | `js/stats.js` | `Stats` : tous les calculs (sessions, système de points, classements, duos, fiche d'un joueur, ligne de tendance). Ne touche pas à la page. |
 | `js/ui.js` | `Ui` : éléments de page, liens vers les fiches, cellules de tableau, tableaux triables, démarrage d'une page. |
 | `js/charts.js` | `Charts` : ce que les graphiques ont en commun (axes, axe des mois, repère du pointeur, infobulle). |
+| `js/teams.js` | `Teams` : propose les équipes d'une soirée (voir plus bas). Ne touche pas à la page. |
 | `js/index-page.js` | La page principale. |
 | `js/player-page.js` | La fiche d'un joueur. |
+| `js/matchups-page.js` | La page « Former les équipes ». |
 
 Le déroulement est le même sur les deux pages : `Ui.startPage` charge les fichiers, `Stats.computeLeague` calcule toute la ligue,
 puis le code de la page remplit les sections et dessine les graphiques (redessinés quand la largeur change).
 Dans le HTML, `data-config="league.title"` affiche une valeur de `config.json`, `data-value="…"` une valeur remplie par le code de la page,
 et `data-sort="…"` sur un en-tête de tableau indique la valeur utilisée pour trier la colonne.
+
+## Former les équipes (matchups.html)
+
+- Les joueurs présents sont cochés dans la liste (avec leurs points actuels). Un nouveau joueur peut être ajouté : il compte pour les points de départ.
+  Le navigateur garde en mémoire les joueurs cochés, les nouveaux joueurs et le curseur.
+- Chance d'une équipe de gagner un set : la même formule que le système de points, avec la force de l'équipe (moyenne des points de ses deux joueurs).
+- Deux objectifs, mélangés par le curseur « Nouveaux duos » (0 à 100) :
+  - des matchs serrés : sur chaque terrain, la chance de chaque équipe aussi proche que possible de 50 % ;
+  - de nouveaux duos : des partenaires qui ont joué le moins de sessions possible ensemble.
+- Le site cherche d'abord les deux extrêmes (les matchs les plus serrés, et les duos les plus nouveaux), puis mesure chaque objectif
+  entre ces deux propositions : à 50, les deux comptent autant. À 0, seuls les matchs serrés comptent ; à 100, seuls les nouveaux duos
+  (l'autre objectif départage les égalités).
+- Jusqu'à 12 joueurs, toutes les répartitions possibles sont essayées (155 925 pour 12 joueurs) : la proposition est la meilleure.
+  Au-delà, le site part de nombreuses répartitions au hasard et échange des joueurs tant que ça améliore : la proposition est très bonne,
+  sans garantie d'être la meilleure.
+- Pour changer les équipes, on choisit un autre nom dans une liste : les deux joueurs échangent leur place et les chances se mettent à jour.
 
 ## config.json
 
@@ -101,10 +120,10 @@ Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du 
 ## Version de l'application
 
 La version de l'application et la date de publication de son code sont dans `config.json` (`app.version`, `app.date`)
-et s'affichent en bas des pages, par exemple `Version de l'application 1.12 - 24 décembre 2026`.
+et s'affichent en bas des pages, par exemple `Version de l'application 1.13 - 26 décembre 2026`.
 
 - Elles changent seulement quand on publie un changement de code (1.0, 1.1, 1.2…).
-- Le même numéro termine les liens des fichiers CSS et JS dans `index.html` et `player.html` (par exemple `js/player-page.js?v=1.12`) :
+- Le même numéro termine les liens des fichiers CSS et JS dans `index.html`, `player.html` et `matchups.html` (par exemple `js/player-page.js?v=1.13`) :
   changez-le aussi à chaque nouvelle version, pour que les navigateurs prennent les nouveaux fichiers au lieu de ceux en cache.
 - Les données sont séparées : publier seulement un nouveau `scores.csv` ne change ni le numéro ni la date.
   La date des résultats est affichée en haut de la page (« Résultats à jour au… »).
@@ -113,6 +132,7 @@ et s'affichent en bas des pages, par exemple `Version de l'application 1.12 - 24
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.13 | 26 décembre 2026 | Nouvelle page « Former les équipes » (matchups.html) : joueurs présents, matchs serrés proposés, chances de chaque équipe, curseur « Nouveaux duos », équipes modifiables |
 | 1.12 | 24 décembre 2026 | Code JavaScript réécrit, plus simple et en anglais (format, data, stats, ui, charts, une page par fichier) ; mêmes pages, mêmes chiffres |
 | 1.11 | 24 décembre 2026 | Fiche du joueur : le 1er de chaque mois sous les graphiques d'évolution des points et des pourcentages, comme sur la page principale ; les pages s'ouvrent de nouveau par double-clic (copie des données dans donnees.js) |
 | 1.10 | 24 décembre 2026 | Fiche du joueur : le graphique montre ses % de jeux et de sets (par défaut) ou, avec la bascule, son rang ; case « Ligne de tendance » (courbe lissée) sur le graphique des points |

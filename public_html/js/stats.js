@@ -36,6 +36,11 @@ const Stats = (() => {
     };
   }
 
+  // Chance that a team of strength a wins a set against a team of strength b (Elo formula).
+  function setChance(settings, a, b) {
+    return 1 / (1 + Math.pow(10, (b - a) / settings.scale));
+  }
+
   // Points won by beating an equal team by this many games (used in the explanation of the system).
   function equalTeamGain(settings, margin) {
     return Math.round(settings.pointsPerSet * (1 + settings.marginBonusPerGame * (margin - 1)) * 0.5);
@@ -116,7 +121,7 @@ const Stats = (() => {
       // Team strength = average of its two players at the start of the session.
       const strength = (side) => (pointsOf(side.players[0].name) + pointsOf(side.players[1].name)) / 2;
       const strengthA = strength(session.a), strengthB = strength(session.b);
-      const chanceA = 1 / (1 + Math.pow(10, (strengthB - strengthA) / settings.scale));
+      const chanceA = setChance(settings, strengthA, strengthB);
 
       let changeA = 0, setsWonA = 0, setsWonB = 0;
       for (const [x, y] of session.a.fullSets.filter(Boolean)) {
@@ -249,13 +254,28 @@ const Stats = (() => {
     return lines;
   }
 
+  // A pair of partners, always written in the same order: "Carl & Val".
+  const duoLabel = (names) => [...names].sort(byFrenchName).join(' & ');
+
+  // How many sessions each pair of partners played together: Map("Carl & Val" → 3).
+  function partnerCounts(sessions) {
+    const counts = new Map();
+    for (const session of sessions) {
+      for (const side of [session.a, session.b]) {
+        const label = duoLabel(side.players.map((p) => p.name));
+        counts.set(label, (counts.get(label) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }
+
   // Pairs of partners who played together at least the minimum number of sessions.
   function duoRanking(sessions, minDuoSessions) {
     const byDuo = new Map();
     for (const session of sessions) {
       for (const [side, opponents] of sidesOf(session)) {
         const names = side.players.map((p) => p.name).sort(byFrenchName);
-        const label = names.join(' & ');
+        const label = duoLabel(names);
         const total = byDuo.get(label) ?? emptyTotal({ label, names });
         addResults(total, session, side, opponents);
         byDuo.set(label, total);
@@ -287,7 +307,7 @@ const Stats = (() => {
     const pointsLeader = points.find((r) => r.ranked);
     const mostRegular = percentages.reduce((best, r) => (!best || r.sessions > best.sessions ? r : best), null);
     const latest = sessions.reduce((best, s) => ((Format.parseDate(s.date)?.key ?? 0) > (Format.parseDate(best)?.key ?? 0) ? s.date : best), '');
-    const duosFormed = new Set(sessions.flatMap((s) => [s.a, s.b].map((side) => side.players.map((p) => p.name).sort(byFrenchName).join(' & ')))).size;
+    const duosFormed = partnerCounts(sessions).size;
 
     return {
       config, settings, sessions, history, points, percentages, duos, idByName,
@@ -434,5 +454,5 @@ const Stats = (() => {
     };
   }
 
-  return { computeLeague, playerProfile, smoothTrend, equalTeamGain };
+  return { computeLeague, playerProfile, smoothTrend, equalTeamGain, setChance, duoLabel, partnerCounts };
 })();

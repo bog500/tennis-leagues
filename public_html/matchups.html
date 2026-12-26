@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Former les équipes</title>
+<meta name="description" content="Former des équipes de double équilibrées pour une soirée de la ligue.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%BE%3C/text%3E%3C/svg%3E">
+<!--
+  Team builder: choose who is attending, get balanced 2-against-2 matches, change the teams.
+  Same files as the other pages; js/teams.js suggests the lineup and js/matchups-page.js fills the page.
+-->
+<link rel="stylesheet" href="css/theme.css?v=1.13">
+<link rel="stylesheet" href="css/page.css?v=1.13">
+</head>
+<body>
+<main id="page">
+<div class="tn tn-matchups">
+  <header>
+    <nav class="tn-nav">
+      <a class="tn-back" href="index.html">← Classement</a>
+    </nav>
+    <p class="tn-league-name" data-config="league.title"></p>
+    <h1 class="tn-title">Former les équipes</h1>
+    <p class="tn-desc">Cochez les joueurs présents, un multiple de 4 : le site propose des matchs de 2 contre 2 aussi serrés que possible, d'après les points de chacun. Vous pouvez ensuite changer les équipes : les chances se mettent à jour.</p>
+  </header>
+
+  <section class="tn-card" id="attendance-card">
+    <h2 class="tn-h2">Joueurs présents</h2>
+    <p class="tn-note">Les points actuels sont à côté de chaque nom. Un nouveau joueur commence à <span data-value="startPoints">—</span> points.</p>
+    <div class="tn-choices" id="player-choices"></div>
+    <div class="tn-attendance-tools">
+      <form class="tn-newcomer" id="newcomer-form">
+        <label class="tn-filter-label" for="newcomer-name">Nouveau joueur</label>
+        <input class="tn-input" id="newcomer-name" type="text" autocomplete="off" placeholder="Nom">
+        <button class="tn-button" type="submit">Ajouter</button>
+      </form>
+      <button class="tn-button" type="button" id="clear-attendance">Tout décocher</button>
+    </div>
+    <p class="tn-count" id="attendance-count" role="status"></p>
+  </section>
+
+  <section class="tn-card" id="preference-card">
+    <h2 class="tn-h2">Nouveaux duos</h2>
+    <p class="tn-note">À 0, seuls comptent des matchs serrés. Plus le curseur monte, plus le site préfère des partenaires qui ont rarement ou jamais joué ensemble ; à 100, c'est le seul critère.</p>
+    <div class="tn-slider">
+      <input type="range" id="new-duos" min="0" max="100" step="5" value="0" aria-describedby="new-duos-value">
+      <div class="tn-slider-scale"><span>0 · matchs serrés</span><output id="new-duos-value" for="new-duos">0</output><span>100 · nouveaux duos</span></div>
+    </div>
+  </section>
+
+  <section class="tn-card" id="lineup-card">
+    <h2 class="tn-h2">Matchs proposés</h2>
+    <p class="tn-note">Chance de gagner un set, calculée comme dans le système de points (force d'une équipe : moyenne des points de ses deux joueurs). Pour changer les équipes, choisissez un autre nom dans une liste : les deux joueurs échangent leur place.</p>
+    <p class="tn-message" id="lineup-message"></p>
+    <div class="tn-lineup-tools" id="lineup-tools" hidden>
+      <p class="tn-lineup-summary" id="lineup-summary"></p>
+      <button class="tn-button" type="button" id="suggest-again">Revenir à la suggestion</button>
+    </div>
+    <div class="tn-courts" id="courts"></div>
+  </section>
+
+  <p class="tn-version" id="version"></p>
+</div>
+</main>
+<script src="d3.v7.min.js"></script>
+<script src="js/format.js?v=1.13"></script>
+<script src="js/data.js?v=1.13"></script>
+<script src="js/stats.js?v=1.13"></script>
+<script src="js/ui.js?v=1.13"></script>
+<script src="js/teams.js?v=1.13"></script>
+<script src="js/matchups-page.js?v=1.13"></script>
+</body>
+</html>

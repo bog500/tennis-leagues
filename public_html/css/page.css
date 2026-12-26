@@ -149,3 +149,54 @@ a.tn-player:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 
 .tn-fact-value.tn-up { color: var(--color-ok); }
 .tn-fact-value.tn-down { color: var(--color-bad); }
 .tn-fact-detail { margin: var(--cds-gap-xs) 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.45; }
+
+/* ---- Team builder page ---- */
+.tn-button { font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px var(--cds-pad-md); cursor: pointer; }
+.tn-button:hover { border-color: var(--color-fg-muted); }
+.tn-button:focus-visible, .tn-input:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.tn-input { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; width: 12em; min-width: 0; }
+/* Players to tick: one chip per player, with their points. */
+.tn-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--cds-gap-xs) var(--cds-gap-sm); }
+.tn-choice { display: flex; align-items: center; gap: var(--cds-gap-sm); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); cursor: pointer; }
+.tn-choice:has(input:checked) { border-color: var(--color-fg); background: var(--color-bg); }
+.tn-choice input { margin: 0; accent-color: var(--color-fg); }
+.tn-choice-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tn-choice-points { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.tn-choice-remove { font: inherit; line-height: 1; color: var(--color-fg-muted); background: none; border: 0; padding: 0 2px; cursor: pointer; }
+.tn-choice-remove:hover { color: var(--color-fg); }
+.tn-choice-remove:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; border-radius: 2px; }
+.tn-attendance-tools, .tn-lineup-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-md); }
+.tn-attendance-tools { margin-top: var(--cds-gap-md); }
+.tn-lineup-tools { margin-bottom: var(--cds-gap-md); }
+.tn-newcomer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); }
+.tn-count { margin: var(--cds-gap-md) 0 0; font-weight: var(--cds-font-weight-medium); }
+.tn-lineup-summary { margin: 0; }
+/* "New duos" slider. */
+.tn-slider input { width: 100%; margin: 0; accent-color: var(--color-fg); }
+.tn-slider-scale { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); margin-top: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.tn-slider-scale output { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); font-variant-numeric: tabular-nums; }
+/* Courts: team A (blue) against team B (orange), with the odds bar. */
+.tn-courts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.tn-court { min-width: 0; padding: var(--cds-pad-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); }
+.tn-court-title { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.tn-match { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--cds-gap-sm); }
+.tn-team { display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+.tn-team .tn-select { width: 100%; min-width: 0; }
+.tn-team-title { display: flex; align-items: center; gap: var(--cds-gap-xs); margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.tn-team-swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.tn-team-a .tn-team-swatch, .tn-odds-a { background: var(--c1); }
+.tn-team-b .tn-team-swatch, .tn-odds-b { background: var(--c2); }
+.tn-duo-history, .tn-odds-detail { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.tn-versus { margin: 0; align-self: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.tn-odds { display: flex; gap: 2px; height: 10px; margin-top: var(--cds-gap-md); }
+.tn-odds span { display: block; flex-grow: 0; flex-shrink: 1; min-width: 2px; }
+.tn-odds-a { border-radius: 4px 0 0 4px; }
+.tn-odds-b { border-radius: 0 4px 4px 0; }
+.tn-odds-labels { display: flex; justify-content: space-between; margin: var(--cds-gap-xs) 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.tn-odds-labels b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .tn-match { grid-template-columns: minmax(0, 1fr); } .tn-versus { align-self: start; } }
+
+/* Link from the main page to the team builder. */
+.tn-header-link { margin: var(--cds-gap-md) 0 0; }
+.tn-header-link a { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); text-decoration: underline; text-underline-offset: 3px; }
+.tn-header-link a:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 2px; }
