@@ -29,6 +29,8 @@
   --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.12);
   --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600;
   --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
+  /* Status colours for good / average / far behind: fixed, the same in dark mode. Always with a legend or a label. */
+  --status-good: #0aac23; --status-warning: #fbb315; --status-critical: #dc3c3d;
 }
 @media (prefers-color-scheme: dark) {
   :root {

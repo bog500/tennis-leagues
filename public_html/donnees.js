@@ -27,7 +27,7 @@ window.TN_DONNEES = {
       "googleSheetCsvExport": "https://docs.google.com/spreadsheets/d/1DwUiUbViEP-NDv62zkSBMnZjtEo3WxoEd_00Yb3xvMk/export?format=csv&gid=1796550810"
     },
     "app": {
-      "version": "1.15",
+      "version": "1.16",
       "date": "2026-12-29"
     }
   },

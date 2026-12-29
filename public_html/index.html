@@ -13,8 +13,8 @@
   - Opened from the disk (double-click), the page reads donnees.js, a copy of those three files.
   - Elements with data-config show a value from config.json; elements with data-value are filled by js/index-page.js.
 -->
-<link rel="stylesheet" href="css/theme.css?v=1.15">
-<link rel="stylesheet" href="css/page.css?v=1.15">
+<link rel="stylesheet" href="css/theme.css?v=1.16">
+<link rel="stylesheet" href="css/page.css?v=1.16">
 </head>
 <body>
 <main id="page">
@@ -23,15 +23,22 @@
     <h1 class="tn-title" data-config="league.title"></h1>
     <p class="tn-desc" data-config="league.description"></p>
     <p class="tn-updated"><svg class="tn-updated-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Résultats à jour au <b data-value="latestDate">—</b> (dernière session).</span></p>
-    <div class="tn-lede" id="summary">
-      <p><b data-value="leader">—</b> mène le classement avec <b data-value="leaderPct">—</b> % des jeux gagnés en <span data-value="leaderSessions">—</span> sessions.</p>
-      <p><b data-value="mostRegular">—</b> est le plus assidu avec <span data-value="mostRegularSessions">—</span> sessions.</p>
-      <p>Au classement par points, <b data-value="pointsLeader">—</b> est premier avec <b data-value="pointsLeaderPoints">—</b> points.</p>
-    </div>
     <p class="tn-header-link"><a href="matchups.html">Former les équipes d'une soirée →</a></p>
   </header>
 
-  <section class="tn-kpis" id="key-figures">
+  <!-- Podiums: the top 3 of each ranking, filled by js/index-page.js. -->
+  <h2 class="tn-section-title" id="ranking-title">Classements</h2>
+  <section id="podiums" aria-labelledby="ranking-title">
+    <div class="tn-podiums">
+      <div class="tn-card tn-podium" data-podium="gamesPct"><h2 class="tn-podium-label">% de jeux gagnés</h2><ol class="tn-podium-list"></ol></div>
+      <div class="tn-card tn-podium" data-podium="fullSetPct"><h2 class="tn-podium-label">% de sets complets gagnés</h2><ol class="tn-podium-list"></ol></div>
+      <div class="tn-card tn-podium" data-podium="points"><h2 class="tn-podium-label">Points</h2><ol class="tn-podium-list"></ol></div>
+      <div class="tn-card tn-podium" data-podium="sessions"><h2 class="tn-podium-label">Assiduité (sessions jouées)</h2><ol class="tn-podium-list"></ol></div>
+    </div>
+  </section>
+
+  <h2 class="tn-section-title" id="key-figures-title">La ligue en chiffres</h2>
+  <section class="tn-kpis" id="key-figures" aria-labelledby="key-figures-title">
     <div class="tn-card">
       <p class="tn-kpi-label">Sessions</p>
       <div class="tn-kpi-row"><svg class="tn-kpi-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2"/></svg><p class="tn-kpi-value" data-value="sessions">—</p></div>
@@ -58,9 +65,10 @@
     </div>
   </section>
 
+  <h2 class="tn-section-title" id="elo">Pointage ELO</h2>
+
   <section class="tn-card" id="points-card">
     <h2 class="tn-h2">Classement par points</h2>
-    <p class="tn-note">En date de la dernière session. Chaque set rapporte des points selon la force des adversaires, celle du partenaire et l'écart de jeux (voir le système plus bas). Il faut au moins <span data-value="minSessions">—</span> sessions pour avoir un rang. En petit à côté de Peak et Lowest : la date où ce pointage a été atteint (« départ » : c'est le pointage de départ).</p>
     <div class="tn-tablewrap">
       <table class="tn-table">
         <thead><tr>
@@ -79,26 +87,28 @@
 
   <section class="tn-card" id="evolution-card">
     <h2 class="tn-h2">Évolution des points</h2>
-    <p class="tn-note">Points de chaque joueur après chaque session, dans l'ordre de la feuille ; sous les numéros de session, le 1er de chaque mois. Tout le monde part à <span data-value="startPoints">—</span> (ligne pointillée). Pointez ou touchez un nom pour suivre un joueur ; pointez le graphique pour voir une session.</p>
     <div class="tn-evolution tn-line-chart">
       <div class="tn-legend" id="points-legend" role="group" aria-label="Joueurs : pointez ou appuyez pour mettre en évidence"></div>
       <div class="tn-chart-area" id="points-chart"></div>
     </div>
   </section>
 
-  <section class="tn-card tn-system" id="system-card">
-    <h2 class="tn-h2">Le système de points</h2>
-    <p class="tn-note">Inspiré du classement Elo des échecs, adapté au double et au score des sets.</p>
+  <!-- Closed by default: click the title to open it. -->
+  <details class="tn-card tn-system tn-collapsible" id="system-card">
+    <summary><h2 class="tn-h2">Le système de points</h2></summary>
     <ul>
-      <li><strong>Départ égal.</strong> Tout le monde commence à <span data-value="startPoints">—</span> points.</li>
+      <li><strong>Départ égal.</strong> Tout le monde commence à <span data-value="startPoints">—</span> points (la ligne pointillée du graphique).</li>
       <li><strong>Force d'une équipe.</strong> C'est la moyenne des points des deux coéquipiers au début de la session. Un partenaire fort rend votre équipe favorite : vous gagnez donc moins en gagnant, et perdez plus en perdant.</li>
       <li><strong>Chance prévue.</strong> Avant chaque set, on calcule la chance de gagner de chaque équipe : <code>1 / (1 + 10^(écart de force / <span data-value="scale">—</span>))</code>. Deux équipes égales ont 50 % chacune ; battre des adversaires plus forts que prévu rapporte donc plus.</li>
       <li><strong>Set complet.</strong> Le gagnant reçoit <code>K × bonus × (1 − sa chance prévue)</code> et le perdant perd la même chose, avec K = <span data-value="pointsPerSet">—</span>. Gagner un set rapporte donc toujours des points.</li>
       <li><strong>Bonus d'écart.</strong> +<span data-value="marginBonusPct">—</span> % par jeu d'écart au-delà du premier. Contre une équipe de même force, gagner 7-6 rapporte <span data-value="gain76">—</span> points, 7-5 ou 6-4 en rapporte environ <span data-value="gain75">—</span> et 6-0 en rapporte <span data-value="gain60">—</span>.</li>
       <li><strong>Set partiel.</strong> Il compte pour <span data-value="partialWeightPct">—</span> % d'un set complet, sans bonus d'écart. L'équipe en avance le gagne ; une égalité vaut une demi-victoire.</li>
       <li><strong>Équité.</strong> Les deux coéquipiers reçoivent la même variation, et ce que gagne une équipe, l'autre le perd : la moyenne du groupe reste à <span data-value="startPoints">—</span>. Tous les sets d'une session utilisent les points du début de la session.</li>
+      <li><strong>Rang.</strong> Il faut au moins <span data-value="minSessions">—</span> sessions ; les autres joueurs sont en gris, sans rang.</li>
+      <li><strong>Peak et Lowest.</strong> En petit, la date où ce pointage a été atteint (« départ » : le pointage de départ).</li>
+      <li><strong>Graphique.</strong> Les points de chacun après chaque session, dans l'ordre de la feuille, avec le 1er de chaque mois sous les numéros de session. Pointez ou touchez un nom pour suivre un joueur ; pointez le graphique pour voir une session.</li>
     </ul>
-  </section>
+  </details>
 
   <h2 class="tn-section-title" id="percentages">Pourcentages</h2>
 
@@ -123,10 +133,17 @@
 
   <section class="tn-card" id="percent-chart-card">
     <h2 class="tn-h2"><span data-measure-text="gamesPct">Overall Games Win%</span><span data-measure-text="fullSetPct" hidden>Full-Set Win %</span> par joueur</h2>
-    <p class="tn-note"><span data-measure-text="gamesPct">Tous les jeux comptent, sets partiels compris.</span><span data-measure-text="fullSetPct" hidden>Sets complets gagnés sur sets complets joués ; les sets partiels ne comptent pas.</span> En gris : moins de <span data-value="minSessions">—</span> sessions.</p>
+    <p class="tn-note"><span data-measure-text="gamesPct">Tous les jeux comptent, sets partiels compris.</span><span data-measure-text="fullSetPct" hidden>Sets complets gagnés sur sets complets joués ; les sets partiels ne comptent pas.</span></p>
     <div class="tn-segmented" role="group" aria-label="Mesure affichée dans le graphique">
       <button type="button" class="tn-segment" data-measure="gamesPct" aria-pressed="true">Overall Games Win%</button>
       <button type="button" class="tn-segment" data-measure="fullSetPct" aria-pressed="false">Full-Set Win %</button>
+    </div>
+    <!-- Bar colours: js/index-page.js (percentBand) decides the band of each player. -->
+    <div class="tn-legend tn-legend-static tn-band-legend">
+      <span class="tn-legend-item"><span class="tn-band-swatch tn-band-leading"></span><span>Meneurs (<span data-value="leadingFrom">—</span> % et plus)</span></span>
+      <span class="tn-legend-item"><span class="tn-band-swatch tn-band-average"></span><span>Dans la moyenne (<span data-value="behindBelow">—</span> à <span data-value="leadingFrom">—</span> %)</span></span>
+      <span class="tn-legend-item"><span class="tn-band-swatch tn-band-behind"></span><span>Loin derrière (moins de <span data-value="behindBelow">—</span> %)</span></span>
+      <span class="tn-legend-item"><span class="tn-band-swatch tn-band-unranked"></span><span>Non classés (moins de <span data-value="minSessions">—</span> sessions)</span></span>
     </div>
     <div class="tn-chart" id="percent-chart"></div>
   </section>
@@ -149,9 +166,9 @@
     </div>
   </section>
 
-  <section class="tn-card" id="sessions-card">
-    <h2 class="tn-h2">Toutes les sessions</h2>
-    <p class="tn-note">Dans l'ordre de la feuille, scores de l'équipe A d'abord. Cliquez sur le numéro d'une session pour voir son détail et les prévisions faites avant. En gris à côté de chaque équipe : sa force au début de la session (moyenne des points de ses deux joueurs), puis en vert ou en rouge les points qu'elle a gagnés ou perdus durant la session. ⚠ signale une date hors ordre, à vérifier.</p>
+  <h2 class="tn-section-title" id="sessions-title">Sessions</h2>
+
+  <section class="tn-card" id="sessions-card" aria-labelledby="sessions-title">
     <div class="tn-filters">
       <label class="tn-filter-label" for="session-filter">Joueur</label>
       <select class="tn-select" id="session-filter" aria-label="Afficher seulement les sessions d'un joueur"></select>
@@ -183,6 +200,7 @@
       <li>Partial-Set Win % : sets partiels gagnés sur sets partiels joués. Un set partiel à égalité compte comme une demi-victoire.</li>
       <li>Il faut au moins <span data-value="minSessions">—</span> sessions pour avoir un rang. Le classement suit l'Overall Games Win%.</li>
       <li>Seules les lignes avec 4 joueurs sont prises en compte : les matchs en simple sont ignorés.</li>
+      <li>Tableau des sessions : dans l'ordre de la feuille, scores de l'équipe A d'abord. En gris à côté de chaque équipe, sa force au début de la session, puis en vert ou en rouge les points gagnés ou perdus. ⚠ : date hors ordre, à vérifier. Le numéro ouvre la page de la session.</li>
     </ul>
   </details>
   <p class="tn-footer">Scores tirés de scores.csv. Les classements se recalculent à chaque ouverture de la page.</p>
@@ -190,11 +208,11 @@
 </div>
 </main>
 <script src="d3.v7.min.js"></script>
-<script src="js/format.js?v=1.15"></script>
-<script src="js/data.js?v=1.15"></script>
-<script src="js/stats.js?v=1.15"></script>
-<script src="js/ui.js?v=1.15"></script>
-<script src="js/charts.js?v=1.15"></script>
-<script src="js/index-page.js?v=1.15"></script>
+<script src="js/format.js?v=1.16"></script>
+<script src="js/data.js?v=1.16"></script>
+<script src="js/stats.js?v=1.16"></script>
+<script src="js/ui.js?v=1.16"></script>
+<script src="js/charts.js?v=1.16"></script>
+<script src="js/index-page.js?v=1.16"></script>
 </body>
 </html>

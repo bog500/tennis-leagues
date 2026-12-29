@@ -1,20 +1,26 @@
-/* Main page: summary, points ranking and chart, percentage ranking and chart, duos, every session. */
+/* Main page: podiums, points ranking and chart, percentage ranking and chart, duos, every session. */
+
+// Colour bands of the percentage chart, in %: leaders from 55 %, average from 45 % to 55 %, far behind under 45 %.
+const PERCENT_BANDS = { leadingFrom: 55, behindBelow: 45 };
+const BAND_COLORS = { leading: 'var(--status-good)', average: 'var(--status-warning)', behind: 'var(--status-critical)' };
+
+// The band of a percentage (null for an unranked player, shown in grey).
+function percentBand(percent, ranked) {
+  if (!ranked) return null;
+  if (percent >= PERCENT_BANDS.leadingFrom) return 'leading';
+  return percent < PERCENT_BANDS.behindBelow ? 'behind' : 'average';
+}
+const BAND_NAMES = { leading: 'Meneur', average: 'Dans la moyenne', behind: 'Loin derrière' };
+
 
 Ui.startPage((league) => {
   const { settings, summary } = league;
   const { el } = Ui;
 
-  // ---- Summary and the numbers quoted in the text ----
+  // ---- Numbers quoted in the text ----
 
   Ui.showValues({
     latestDate: Format.longDate(summary.latestDate),
-    leader: summary.leader && Ui.playerLink(summary.leader.name),
-    leaderPct: summary.leader && Format.number(summary.leader.gamesPct, 2),
-    leaderSessions: summary.leader && Format.number(summary.leader.sessions),
-    mostRegular: summary.mostRegular && Ui.playerLink(summary.mostRegular.name),
-    mostRegularSessions: summary.mostRegular && Format.number(summary.mostRegular.sessions),
-    pointsLeader: summary.pointsLeader && Ui.playerLink(summary.pointsLeader.name),
-    pointsLeaderPoints: summary.pointsLeader && Format.points(summary.pointsLeader.points),
     sessions: Format.number(summary.sessions),
     players: Format.number(summary.players),
     duosFormed: Format.number(summary.duosFormed),
@@ -22,6 +28,8 @@ Ui.startPage((league) => {
     partialSets: Format.number(summary.partialSets),
     games: Format.number(summary.games),
     minSessions: Format.number(settings.minSessions),
+    leadingFrom: Format.number(PERCENT_BANDS.leadingFrom),
+    behindBelow: Format.number(PERCENT_BANDS.behindBelow),
     minDuoSessions: Format.number(settings.minDuoSessions),
     startPoints: Format.points(settings.startPoints),
     scale: Format.number(settings.scale),
@@ -32,6 +40,43 @@ Ui.startPage((league) => {
     gain75: Format.points(Stats.equalTeamGain(settings, 2)),
     gain60: Format.points(Stats.equalTeamGain(settings, 6))
   });
+
+  // ---- Podiums: the top 3 of each ranking, with a gold, silver or bronze medal ----
+
+  const MEDALS = { 1: ['gold', "Médaille d'or"], 2: ['silver', "Médaille d'argent"], 3: ['bronze', 'Médaille de bronze'] };
+  // A medal: two ribbons and a disc with the place on it.
+  function medal(place) {
+    const [kind, label] = MEDALS[place];
+    const holder = el('span', `tn-medal tn-medal-${kind}`);
+    holder.setAttribute('role', 'img');
+    holder.setAttribute('aria-label', label);
+    holder.innerHTML = '<svg viewBox="0 0 24 30" aria-hidden="true" focusable="false">' +
+      '<path class="tn-medal-ribbon" d="M5 1h5l4.5 10h-5z"/><path class="tn-medal-ribbon tn-medal-ribbon-back" d="M19 1h-5l-4.5 10h5z"/>' +
+      `<circle class="tn-medal-disc" cx="12" cy="20" r="8.5"/><circle class="tn-medal-ring" cx="12" cy="20" r="6.2"/><text x="12" y="23.6">${place}</text></svg>`;
+    return holder;
+  }
+  const podiumValue = {
+    gamesPct: (p) => [Format.percent(p.value), `${p.row.gamesWon} jeux gagnés sur ${p.row.gamesPlayed}`],
+    fullSetPct: (p) => [Format.percent(p.value), `${p.row.setsWon} sets complets gagnés sur ${p.row.setsPlayed}`],
+    points: (p) => [Format.points(p.value), null],
+    sessions: (p) => [Format.number(p.value), null]
+  };
+  for (const card of document.querySelectorAll('[data-podium]')) {
+    const key = card.dataset.podium;
+    const list = card.querySelector('.tn-podium-list');
+    const places = summary.podiums[key];
+    if (!places.length) { list.replaceWith(el('p', 'tn-message', 'Personne de classé pour le moment.')); continue; }
+    for (const p of places) {
+      const [text, detail] = podiumValue[key](p);
+      const item = el('li', `tn-podium-row tn-podium-place-${p.place}`);
+      const name = el('span', 'tn-podium-name');
+      name.append(Ui.playerLink(p.name));
+      const value = el('span', 'tn-podium-value', text);
+      if (detail) value.title = detail;
+      item.append(medal(p.place), name, value);
+      list.append(item);
+    }
+  }
 
   // ---- Points ranking ----
 
@@ -291,7 +336,7 @@ function percentChart(league) {
     row.select('.tn-bar')
       .attr('x', x(0)).attr('y', -barHeight / 2).attr('height', barHeight)
       .attr('width', (r) => Math.max(0, x(value(r)) - x(0)))
-      .style('fill', (r) => (r.ranked ? Charts.COLORS[0] : Charts.MUTED));
+      .style('fill', (r) => BAND_COLORS[percentBand(value(r), r.ranked)] || Charts.MUTED);
     values.attr('x', (r) => x(value(r)) + 6).attr('y', 0);
 
     // 50 % mark.
@@ -301,7 +346,7 @@ function percentChart(league) {
     mark.append('text').attr('class', 'tn-ref-label').attr('text-anchor', 'middle').attr('x', x(50)).attr('y', top - 10).text('50 %');
 
     const show = (event, r) => tooltip.showAbove(event, [
-      r.name,
+      `${r.name}${r.ranked ? ` · ${BAND_NAMES[percentBand(value(r), true)]}` : ' · non classé'}`,
       `${r.sessions} sessions · ${Format.number(r.gamesWon)} jeux gagnés sur ${Format.number(r.gamesPlayed)}`,
       `Sets complets : ${Format.number(r.setsWon)} sur ${Format.number(r.setsPlayed)} (${Format.percent(r.fullSetPct)})`,
       `Sets partiels : ${Format.number(r.partialsWon)} sur ${Format.number(r.partialsPlayed)} (${Format.percent(r.partialSetPct)})`

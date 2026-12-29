@@ -8,7 +8,7 @@ Le site est dans `public_html/` et se publie automatiquement sur GitHub Pages à
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Page principale : classements, graphiques, duos et sessions. Chaque nom ouvre la fiche du joueur, chaque numéro de session la page de la session. |
+| `index.html` | Page principale : podiums (top 3 avec médailles), classements, graphiques, duos et sessions. Chaque nom ouvre la fiche du joueur, chaque numéro de session la page de la session. |
 | `player.html?id=PlayerId` | Fiche d'un joueur : points, évolution de ses % et de son rang, statistiques, faits marquants, partenaires, adversaires et sessions. |
 | `session.html?n=17` | Page d'une session : résultat et points de chaque set, prévisions faites avant la session, les quatre joueurs avant → après, ce que les duos avaient fait ensemble, face-à-face. |
 | `matchups.html` | Former les équipes d'une soirée : on coche les joueurs présents (un multiple de 4), le site propose des matchs de 2 contre 2 serrés, avec la chance de chaque équipe ; on peut changer les équipes. |
@@ -56,7 +56,7 @@ et `data-sort="…"` sur un en-tête de tableau indique la valeur utilisée pour
 ## Page d'une session (session.html)
 
 - L'adresse donne le numéro de la session, dans l'ordre de la feuille : `session.html?n=17`, le même numéro que dans le tableau
-  « Toutes les sessions ». Sur la fiche d'un joueur, la colonne « Session » donne ce numéro (la colonne « # » reste sa 1re, 2e… session).
+  « Sessions » de la page principale. Sur la fiche d'un joueur, la colonne « Session » donne ce numéro (la colonne « # » reste sa 1re, 2e… session).
   Si une ligne est insérée plus haut dans la feuille, les numéros suivants se décalent, comme dans le tableau.
 - Prévisions : calculées avec les points de chacun au début de la session, exactement comme le système de points
   (chance de gagner un set, chances sur 2 sets, ce qu'un set pouvait rapporter ou coûter).
@@ -143,10 +143,10 @@ Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du 
 ## Version de l'application
 
 La version de l'application et la date de publication de son code sont dans `config.json` (`app.version`, `app.date`)
-et s'affichent en bas des pages, par exemple `Version de l'application 1.15 - 29 décembre 2026`.
+et s'affichent en bas des pages, par exemple `Version de l'application 1.16 - 29 décembre 2026`.
 
 - Elles changent seulement quand on publie un changement de code (1.0, 1.1, 1.2…).
-- Le même numéro termine les liens des fichiers CSS et JS dans `index.html`, `player.html`, `session.html` et `matchups.html` (par exemple `js/player-page.js?v=1.15`) :
+- Le même numéro termine les liens des fichiers CSS et JS dans `index.html`, `player.html`, `session.html` et `matchups.html` (par exemple `js/player-page.js?v=1.16`) :
   changez-le aussi à chaque nouvelle version, pour que les navigateurs prennent les nouveaux fichiers au lieu de ceux en cache.
 - Les données sont séparées : publier seulement un nouveau `scores.csv` ne change ni le numéro ni la date.
   La date des résultats est affichée en haut de la page (« Résultats à jour au… »).
@@ -155,6 +155,7 @@ et s'affichent en bas des pages, par exemple `Version de l'application 1.15 - 29
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.16 | 29 décembre 2026 | Page principale : le paragraphe du haut devient quatre podiums avec médailles d'or, d'argent et de bronze (top 3 au % de jeux, au % de sets complets, aux points et à l'assiduité) ; titres de section « Classements », « La ligue en chiffres », « Pointage ELO » et « Sessions » (ancien « Toutes les sessions ») ; barres du graphique des % en vert (meneurs, 55 % et plus), jaune (45 à 55 %) et rouge (moins de 45 %), gris pour les non classés ; les explications du classement et du graphique des points sont regroupées dans « Le système de points » (section repliable, fermée par défaut), celles du tableau des sessions dans « Comment c'est calculé » |
 | 1.15 | 29 décembre 2026 | Jusqu'à 3 sets complets et un set partiel par session : l'import réunit les lignes des mêmes équipes à la même date (scores.csv a une colonne « Full Set 3 Score ») ; colonne « Set 3 » sur la page principale, les fiches et la page d'une session |
 | 1.14 | 29 décembre 2026 | Nouvelle page de chaque session (session.html?n=…) : résultat et points de chaque set, prévisions faites avant la session, joueurs avant → après, duos et face-à-face ; numéros de session cliquables sur la page principale et sur les fiches (nouvelle colonne « Session ») |
 | 1.13 | 26 décembre 2026 | Nouvelle page « Former les équipes » (matchups.html) : joueurs présents, matchs serrés proposés, chances de chaque équipe, curseur « Nouveaux duos », équipes modifiables |

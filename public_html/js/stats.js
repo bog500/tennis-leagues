@@ -312,9 +312,18 @@ const Stats = (() => {
       for (const p of [...session.a.players, ...session.b.players]) if (!idByName.has(p.name)) idByName.set(p.name, p.id);
     }
 
-    const leader = percentages.find((r) => r.ranked);
-    const pointsLeader = points.find((r) => r.ranked);
-    const mostRegular = percentages.reduce((best, r) => (!best || r.sessions > best.sessions ? r : best), null);
+    // Top 3 of each ranking, for the podiums of the main page: { place, name, value, row }.
+    // The rankings keep their own ranks (ranked players only); attendance counts every player,
+    // and players with as many sessions share the same place (1, 1, 3).
+    const top3 = (rows, place, value) => rows.filter((r) => place(r) != null && place(r) <= 3)
+      .sort((x, y) => place(x) - place(y)).map((r) => ({ place: place(r), name: r.name, value: value(r), row: r }));
+    const attendancePlace = (r) => 1 + percentages.filter((other) => other.sessions > r.sessions).length;
+    const podiums = {
+      gamesPct: top3(percentages, (r) => r.rank, (r) => r.gamesPct),
+      fullSetPct: top3(percentages, (r) => r.setsRank, (r) => r.fullSetPct),
+      points: top3(points, (r) => r.rank, (r) => r.points),
+      sessions: top3(percentages, attendancePlace, (r) => r.sessions)
+    };
     const latest = sessions.reduce((best, s) => ((Format.parseDate(s.date)?.key ?? 0) > (Format.parseDate(best)?.key ?? 0) ? s.date : best), '');
     const duosFormed = partnerCounts(sessions).size;
 
@@ -329,7 +338,7 @@ const Stats = (() => {
         partialSets: sessions.reduce((total, s) => total + (s.partialPlayed ? 1 : 0), 0),
         games: sessions.reduce((total, s) => total + s.a.gamesWon + s.b.gamesWon, 0),
         latestDate: latest,
-        leader, pointsLeader, mostRegular
+        podiums
       }
     };
   }
