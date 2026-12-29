@@ -13,7 +13,7 @@ Le site est dans `public_html/` et se publie automatiquement sur GitHub Pages à
 | `session.html?n=17` | Page d'une session : résultat et points de chaque set, prévisions faites avant la session, les quatre joueurs avant → après, ce que les duos avaient fait ensemble, face-à-face. |
 | `matchups.html` | Former les équipes d'une soirée : on coche les joueurs présents (un multiple de 4), le site propose des matchs de 2 contre 2 serrés, avec la chance de chaque équipe ; on peut changer les équipes. |
 | `config.json` | Réglages de la ligue (voir plus bas). |
-| `scores.csv` | Résultats, mis à jour automatiquement depuis le classeur Google. |
+| `scores.csv` | Résultats, une ligne par session, mis à jour automatiquement depuis le classeur Google. |
 | `player.csv` | Nom et PlayerId de chaque joueur, complété automatiquement à chaque nouveau joueur. |
 | `donnees.js` | Copie de `config.json`, `scores.csv` et `player.csv`, utilisée seulement quand on ouvre les pages depuis le disque (double-clic). Recréée à chaque import : ne pas la modifier à la main. |
 | `js/` | Le code des pages (voir « Le code » plus bas). |
@@ -100,8 +100,19 @@ Changer un réglage de points ou de seuil recalcule tout à l'ouverture des page
 
 ## scores.csv
 
-Colonnes : `Date,Team A Player 1,Team A Player 2,Team B Player 1,Team B Player 2,Full Set 1 Score,Full Set 2 Score,Partial Set Score`
-(les colonnes A à H de l'onglet Match Entry). Dates au format MM/JJ/AAAA ; les lignes qui n'ont pas 4 joueurs (matchs en simple) sont ignorées.
+Colonnes : `Date,Team A Player 1,Team A Player 2,Team B Player 1,Team B Player 2,Full Set 1 Score,Full Set 2 Score,Full Set 3 Score,Partial Set Score`.
+Une ligne par session : jusqu'à 3 sets complets et un set partiel, scores de l'équipe A d'abord.
+Dates au format MM/JJ/AAAA ; les lignes qui n'ont pas 4 joueurs (matchs en simple) sont ignorées par les pages.
+
+Le classeur (colonnes A à H de l'onglet Match Entry) n'a de place que pour 2 sets complets par ligne : un 3e set complet
+y est noté sur une autre ligne. L'import réunit donc en une seule session les lignes où **exactement les mêmes équipes**
+jouent l'une contre l'autre **à la même date** :
+
+- dans l'ordre du classeur : les sets complets de la 1re ligne, puis ceux de la ligne suivante (en 3e set) ; le set partiel de l'une ou l'autre ;
+- l'ordre des joueurs dans une équipe ne compte pas ; si les équipes A et B sont inversées sur la 2e ligne, ses scores sont retournés ;
+- si la réunion donnait plus de 3 sets complets ou deux sets partiels, la ligne reste une session à part
+  (avertissement dans le journal de l'action GitHub) ;
+- la session garde la place de sa 1re ligne ; les numéros de session suivent donc l'ordre du classeur, sans les lignes réunies.
 
 ## player.csv
 
@@ -121,7 +132,7 @@ Colonnes : `Name,PlayerId`, une ligne par nom.
 Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du classeur Google toutes les 30 minutes
 (à :17 et :47 de chaque heure ; GitHub peut retarder un passage quand il est très occupé).
 
-- Il garde les colonnes A à H, retire les lignes vides et met `public_html/scores.csv` à jour ; il ajoute à `public_html/player.csv` le PlayerId de chaque nouveau joueur.
+- Il garde les colonnes A à H, retire les lignes vides, réunit les lignes d'une même session (voir « scores.csv ») et met `public_html/scores.csv` à jour ; il ajoute à `public_html/player.csv` le PlayerId de chaque nouveau joueur.
 - Il ne publie que si l'un de ces deux fichiers a changé, puis republie le site.
 - L'adresse du classeur est lue dans `config.json` (`data.googleSheetCsvExport`).
 - Il ne change jamais la version de l'application.
@@ -132,10 +143,10 @@ Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du 
 ## Version de l'application
 
 La version de l'application et la date de publication de son code sont dans `config.json` (`app.version`, `app.date`)
-et s'affichent en bas des pages, par exemple `Version de l'application 1.14 - 29 décembre 2026`.
+et s'affichent en bas des pages, par exemple `Version de l'application 1.15 - 29 décembre 2026`.
 
 - Elles changent seulement quand on publie un changement de code (1.0, 1.1, 1.2…).
-- Le même numéro termine les liens des fichiers CSS et JS dans `index.html`, `player.html`, `session.html` et `matchups.html` (par exemple `js/player-page.js?v=1.14`) :
+- Le même numéro termine les liens des fichiers CSS et JS dans `index.html`, `player.html`, `session.html` et `matchups.html` (par exemple `js/player-page.js?v=1.15`) :
   changez-le aussi à chaque nouvelle version, pour que les navigateurs prennent les nouveaux fichiers au lieu de ceux en cache.
 - Les données sont séparées : publier seulement un nouveau `scores.csv` ne change ni le numéro ni la date.
   La date des résultats est affichée en haut de la page (« Résultats à jour au… »).
@@ -144,6 +155,7 @@ et s'affichent en bas des pages, par exemple `Version de l'application 1.14 - 29
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.15 | 29 décembre 2026 | Jusqu'à 3 sets complets et un set partiel par session : l'import réunit les lignes des mêmes équipes à la même date (scores.csv a une colonne « Full Set 3 Score ») ; colonne « Set 3 » sur la page principale, les fiches et la page d'une session |
 | 1.14 | 29 décembre 2026 | Nouvelle page de chaque session (session.html?n=…) : résultat et points de chaque set, prévisions faites avant la session, joueurs avant → après, duos et face-à-face ; numéros de session cliquables sur la page principale et sur les fiches (nouvelle colonne « Session ») |
 | 1.13 | 26 décembre 2026 | Nouvelle page « Former les équipes » (matchups.html) : joueurs présents, matchs serrés proposés, chances de chaque équipe, curseur « Nouveaux duos », équipes modifiables |
 | 1.12 | 24 décembre 2026 | Code JavaScript réécrit, plus simple et en anglais (format, data, stats, ui, charts, une page par fichier) ; mêmes pages, mêmes chiffres |

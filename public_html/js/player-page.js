@@ -52,7 +52,7 @@ Ui.startPage((league) => {
     strengths.append(el('span', 'tn-strength', `vs ${Format.points(s.opponentStrength)}`));
     tr.append(
       Ui.numberCell(s.index), Ui.sessionCell(s.number), Ui.cell(Format.shortDate(s.date)), Ui.playerCell(s.partner.name, s.partner.id), opponents,
-      setCell(s.fullSets[0]), setCell(s.fullSets[1]), setCell(s.partial), strengths,
+      setCell(s.fullSets[0]), setCell(s.fullSets[1]), setCell(s.fullSets[2]), setCell(s.partial), strengths,
       Ui.numberCell(`${Format.number(s.chance, 0)} %`), Ui.signedCell(s.change), Ui.numberCell(Format.points(s.after))
     );
     return tr;

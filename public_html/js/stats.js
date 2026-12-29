@@ -1,7 +1,8 @@
 /* Every number shown on the site is computed here, from config.json and the two CSV files.
    Nothing in this file touches the page.
 
-   A session is one row of the sheet with 4 players. Each session has two sides, "a" and "b".
+   A session is one row of scores.csv with 4 players: up to 3 full sets and a partial set (the import joins the sheet's
+   rows of the same two teams on the same date). Each session has two sides, "a" and "b".
    A side holds its two players and its results seen from its own side (its own games first). */
 
 const Stats = (() => {
@@ -64,7 +65,7 @@ const Stats = (() => {
     const sets = fullSets.filter(Boolean);
     return {
       players,                                   // [{ name, id }, { name, id }]
-      fullSets,                                  // [set 1, set 2] from this side, null when not played
+      fullSets,                                  // [set 1, set 2, set 3] from this side, null when not played
       partial,                                   // partial set from this side, or null
       setsWon: sets.filter(([own, other]) => own > other).length,
       partialResult: partial ? outcome(partial[0], partial[1]) : null,
@@ -74,7 +75,7 @@ const Stats = (() => {
   }
   const flip = (set) => (set ? [set[1], set[0]] : null);
 
-  // One session per sheet row with 4 players; singles rows are ignored.
+  // One session per row of scores.csv with 4 players; singles rows are ignored.
   function readSessions(scoreRows, playerRows) {
     // PlayerId of each name (player.csv). A name without one uses itself as its ID.
     const idByName = new Map();
@@ -89,7 +90,7 @@ const Stats = (() => {
       const teamA = [row['Team A Player 1'], row['Team A Player 2']].map(clean).filter(Boolean);
       const teamB = [row['Team B Player 1'], row['Team B Player 2']].map(clean).filter(Boolean);
       if (!clean(row.Date) || teamA.length !== 2 || teamB.length !== 2) continue;
-      const fullSets = [parseScore(row['Full Set 1 Score']), parseScore(row['Full Set 2 Score'])];
+      const fullSets = [parseScore(row['Full Set 1 Score']), parseScore(row['Full Set 2 Score']), parseScore(row['Full Set 3 Score'])];
       const partial = parseScore(row['Partial Set Score']);
       sessions.push({
         number: sessions.length + 1,
@@ -356,7 +357,7 @@ const Stats = (() => {
         partner: side.players.find((p) => p.name !== player.name),
         opponents: opponents.players, opponentsLabel: opponents.label,
         fullSets: side.fullSets, sets, partial: side.partial,
-        set1: Format.score(side.fullSets[0]), set2: Format.score(side.fullSets[1]), partialText: Format.score(side.partial),
+        set1: Format.score(side.fullSets[0]), set2: Format.score(side.fullSets[1]), set3: Format.score(side.fullSets[2]), partialText: Format.score(side.partial),
         setsWon: side.setsWon, setsLost: sets.filter(([own, other]) => own < other).length,
         gamesWon: side.gamesWon, gamesLost: side.gamesLost,
         strength: side.strength, opponentStrength: opponents.strength,

@@ -13,8 +13,8 @@
   - Opened from the disk (double-click), the page reads donnees.js, a copy of those three files.
   - Elements with data-config show a value from config.json; elements with data-value are filled by js/index-page.js.
 -->
-<link rel="stylesheet" href="css/theme.css?v=1.14">
-<link rel="stylesheet" href="css/page.css?v=1.14">
+<link rel="stylesheet" href="css/theme.css?v=1.15">
+<link rel="stylesheet" href="css/page.css?v=1.15">
 </head>
 <body>
 <main id="page">
@@ -165,6 +165,7 @@
           <th data-sort="teamB" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Équipe B</button></th>
           <th class="tn-num" data-sort="set1" aria-sort="none"><button type="button" class="tn-sort">Set 1</button></th>
           <th class="tn-num" data-sort="set2" aria-sort="none"><button type="button" class="tn-sort">Set 2</button></th>
+          <th class="tn-num" data-sort="set3" aria-sort="none"><button type="button" class="tn-sort">Set 3</button></th>
           <th class="tn-num" data-sort="partial" aria-sort="none"><button type="button" class="tn-sort">Set partiel</button></th>
         </tr></thead>
         <tbody></tbody>
@@ -176,7 +177,7 @@
   <details class="tn-details" id="how-it-works">
     <summary>Comment c'est calculé</summary>
     <ul>
-      <li>Une ligne de la feuille est une session. Il n'y a pas de gagnant de session : chaque set est compté comme un tout, gagné ou perdu.</li>
+      <li>Une session : deux équipes l'une contre l'autre à une date, jusqu'à 3 sets complets et un set partiel. Le classeur n'a de place que pour 2 sets complets par ligne : un 3e set complet s'inscrit sur une autre ligne (mêmes équipes, même date), et l'import réunit ces lignes en une seule session. Il n'y a pas de gagnant de session : chaque set est compté comme un tout, gagné ou perdu.</li>
       <li>Overall Games Win% : jeux gagnés sur jeux joués, sets partiels compris.</li>
       <li>Full-Set Win % : sets complets gagnés sur sets complets joués.</li>
       <li>Partial-Set Win % : sets partiels gagnés sur sets partiels joués. Un set partiel à égalité compte comme une demi-victoire.</li>
@@ -189,11 +190,11 @@
 </div>
 </main>
 <script src="d3.v7.min.js"></script>
-<script src="js/format.js?v=1.14"></script>
-<script src="js/data.js?v=1.14"></script>
-<script src="js/stats.js?v=1.14"></script>
-<script src="js/ui.js?v=1.14"></script>
-<script src="js/charts.js?v=1.14"></script>
-<script src="js/index-page.js?v=1.14"></script>
+<script src="js/format.js?v=1.15"></script>
+<script src="js/data.js?v=1.15"></script>
+<script src="js/stats.js?v=1.15"></script>
+<script src="js/ui.js?v=1.15"></script>
+<script src="js/charts.js?v=1.15"></script>
+<script src="js/index-page.js?v=1.15"></script>
 </body>
 </html>

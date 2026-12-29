@@ -102,6 +102,7 @@ Ui.startPage((league) => {
       withSwatch(letter, Ui.playerLinks(side.players, ' / ')),
       setCell(side.fullSets[0], sign * report.setPoints[0]),
       setCell(side.fullSets[1], sign * report.setPoints[1]),
+      setCell(side.fullSets[2], sign * report.setPoints[2]),
       setCell(side.partial, sign * report.partialPoints),
       Ui.numberCell(side.gamesWon),
       Ui.signedCell(side.pointsChange)
@@ -114,15 +115,13 @@ Ui.startPage((league) => {
   const a = session.a, b = session.b;
   let named = null; // the team named last
   const winsSets = (letter, text) => { result.append(teamNames(letter, ' et '), text); named = letter; };
-  if (session.setsPlayed === 2) {
-    if (a.setsWon === 2) winsSets('A', ' gagnent les deux sets complets.');
-    else if (b.setsWon === 2) winsSets('B', ' gagnent les deux sets complets.');
-    else result.append('Un set complet chacun.');
-  } else if (session.setsPlayed === 1) {
-    winsSets(a.setsWon ? 'A' : 'B', ' gagnent le seul set complet joué.');
-  } else {
-    result.append('Aucun set complet joué.');
-  }
+  const played = session.setsPlayed;
+  const all = { 2: 'les deux', 3: 'les trois' };
+  if (played === 0) result.append('Aucun set complet joué.');
+  else if (played === 1) winsSets(a.setsWon ? 'A' : 'B', ' gagnent le seul set complet joué.');
+  else if (a.setsWon === played || b.setsWon === played) winsSets(a.setsWon ? 'A' : 'B', ` gagnent ${all[played]} sets complets.`);
+  else if (a.setsWon === b.setsWon) result.append('Un set complet chacun.');
+  else winsSets(a.setsWon > b.setsWon ? 'A' : 'B', ` gagnent ${Math.max(a.setsWon, b.setsWon)} sets complets sur ${played}.`);
   if (session.partialPlayed) {
     if (a.partialResult === 0.5) result.append(` Set partiel à égalité, ${Format.score(a.partial)}.`);
     else {
@@ -168,13 +167,18 @@ Ui.startPage((league) => {
   left.append(el('b', null, percentText(chanceA)), ' équipe A');
   right.append('équipe B ', el('b', null, percentText(chanceB)));
   document.getElementById('forecast-odds-labels').append(left, right);
-  document.getElementById('forecast-detail').textContent = 'Chance de gagner un set. Sur 2 sets complets : ' +
-    `l'équipe A gagne les deux ${roundPercent(chanceA * chanceA)} · un set chacun ${roundPercent(2 * chanceA * chanceB)} · l'équipe B gagne les deux ${roundPercent(chanceB * chanceB)}.`;
+  // Chance that team A wins exactly k of n full sets (each set is a new draw with the same chance).
+  const binomial = (n, k) => (k === 0 || k === n ? 1 : binomial(n - 1, k - 1) + binomial(n - 1, k));
+  const exactly = (n, k) => binomial(n, k) * chanceA ** k * chanceB ** (n - k);
+  // The odds over 2 full sets, or over 3 when 3 were played.
+  document.getElementById('forecast-detail').textContent = 'Chance de gagner un set. ' + (session.setsPlayed === 3
+    ? `Sur 3 sets complets : l'équipe A gagne les trois ${roundPercent(exactly(3, 3))} · 2 sets à 1 pour l'équipe A ${roundPercent(exactly(3, 2))} · ` +
+      `2 sets à 1 pour l'équipe B ${roundPercent(exactly(3, 1))} · l'équipe B gagne les trois ${roundPercent(exactly(3, 0))}.`
+    : `Sur 2 sets complets : l'équipe A gagne les deux ${roundPercent(exactly(2, 2))} · un set chacun ${roundPercent(exactly(2, 1))} · l'équipe B gagne les deux ${roundPercent(exactly(2, 0))}.`);
 
   // Who was the favourite, how many sets they were expected to win, and how likely this result was.
   const verdict = document.getElementById('forecast-verdict');
   const favourite = chanceA > 0.5 ? 'A' : chanceA < 0.5 ? 'B' : null;
-  const played = session.setsPlayed;
   if (!favourite) verdict.append('Équipes de force égale : 50 % de chances chacune de gagner un set.');
   else {
     const chance = favourite === 'A' ? chanceA : chanceB;
@@ -185,13 +189,8 @@ Ui.startPage((league) => {
       if (otherSide.setsWon > favouriteSide.setsWon) verdict.append(" C'était une surprise.");
     }
   }
-  if (played) {
-    // Chance of exactly this many sets won by team A, out of the sets played.
-    const k = a.setsWon;
-    const ways = played === 2 && k === 1 ? 2 : 1;
-    const likelihood = ways * chanceA ** k * chanceB ** (played - k);
-    verdict.append(` Ce résultat en sets complets avait ${roundPercent(likelihood)} de chances.`);
-  }
+  // Chance of exactly this many sets won by team A, out of the sets played.
+  if (played) verdict.append(` Ce résultat en sets complets avait ${roundPercent(exactly(played, a.setsWon))} de chances.`);
 
   // What one set could bring to each player of each team.
   const s = league.settings;

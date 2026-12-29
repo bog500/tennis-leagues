@@ -110,6 +110,7 @@ Ui.startPage((league) => {
     tr.append(
       Ui.sessionCell(s.number), date, teamCell(s.a), teamCell(s.b),
       Ui.numberCell(Format.score(s.a.fullSets[0]) || '—'), Ui.numberCell(Format.score(s.a.fullSets[1]) || '—'),
+      Ui.numberCell(Format.score(s.a.fullSets[2]) || '—'),
       Ui.numberCell(Format.score(s.a.partial) || '—')
     );
     return tr;
@@ -119,6 +120,7 @@ Ui.startPage((league) => {
     teamB: (s) => s.b.label,
     set1: (s) => Format.score(s.a.fullSets[0]),
     set2: (s) => Format.score(s.a.fullSets[1]),
+    set3: (s) => Format.score(s.a.fullSets[2]),
     partial: (s) => Format.score(s.a.partial)
   });
   const showSessions = () => sessionsTable.show(chosenPlayer
