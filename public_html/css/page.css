@@ -200,3 +200,38 @@ a.tn-player:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 
 .tn-header-link { margin: var(--cds-gap-md) 0 0; }
 .tn-header-link a { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); text-decoration: underline; text-underline-offset: 3px; }
 .tn-header-link a:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 2px; }
+
+/* ---- Session page ---- */
+.tn-session-nav { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.tn-session-nav .tn-select { min-width: 0; max-width: 100%; }
+/* On a phone: previous and next on one line, the menu of sessions under them. */
+@media (max-width: 600px) { .tn-session-nav { width: 100%; justify-content: space-between; } .tn-session-nav .tn-select { order: 3; flex: 1 1 100%; } }
+.tn-step { color: var(--color-fg-muted); text-decoration: none; font-size: var(--cds-font-size-body); white-space: nowrap; }
+.tn-step:hover { color: var(--color-fg); text-decoration: underline; }
+.tn-step:focus-visible, .tn-back:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 2px; }
+/* Links to the session pages (session numbers in the tables, "session 12" in the text). */
+a.tn-session-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
+a.tn-session-link:hover { text-decoration-color: currentColor; }
+a.tn-session-link:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 2px; }
+.tn-h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-xl) 0 0; }
+.tn-tablewrap-short { min-height: 0; }
+/* Team colour next to a name: blue for team A, orange for team B. */
+.tn-with-swatch { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
+.tn-swatch-a { background: var(--c1); }
+.tn-swatch-b { background: var(--c2); }
+/* Scoreboard: big games, bold when the set was won, the points of the set underneath. */
+.tn-scoreboard td { vertical-align: top; }
+.tn-scoreboard .tn-games { display: block; font-size: var(--cds-font-size-heading); line-height: 1.25; color: var(--color-fg-muted); }
+.tn-scoreboard .tn-games-won { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.tn-scoreboard .tn-set-points { display: block; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); }
+.tn-session #result-text, .tn-session #forecast-verdict { margin-top: var(--cds-gap-md); }
+.tn-forecast-player { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); margin: 0; font-size: var(--cds-font-size-body); }
+.tn-forecast-points { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tn-table .tn-steady, .tn-table td.tn-never { color: var(--color-fg-muted); }
+/* The two duos side by side, each with its figures. */
+.tn-duo-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md); }
+.tn-duo-box { padding: var(--cds-pad-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); }
+.tn-duo-name { margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.tn-figures { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--cds-gap-md); margin: 0; font-size: var(--cds-font-size-caption); }
+.tn-figures dt { color: var(--color-fg-muted); }
+.tn-figures dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }

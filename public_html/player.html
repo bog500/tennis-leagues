@@ -11,8 +11,8 @@
   Same files as the main page; js/player-page.js fills it. Sections marked data-if-found
   stay hidden until the player is found.
 -->
-<link rel="stylesheet" href="css/theme.css?v=1.13">
-<link rel="stylesheet" href="css/page.css?v=1.13">
+<link rel="stylesheet" href="css/theme.css?v=1.14">
+<link rel="stylesheet" href="css/page.css?v=1.14">
 </head>
 <body>
 <main id="page">
@@ -90,11 +90,12 @@
 
   <section class="tn-card" id="player-sessions-card" data-if-found hidden>
     <h2 class="tn-h2">Toutes ses sessions</h2>
-    <p class="tn-note">Ses scores d'abord. Forces : son équipe contre l'équipe adverse au début de la session. Chance : chance prévue de son équipe de gagner un set.</p>
+    <p class="tn-note">Ses scores d'abord. # : sa 1re, 2e… session, comme dans les graphiques. Session : le numéro de la session dans la ligue ; cliquez-le pour ouvrir la page de la session. Forces : son équipe contre l'équipe adverse au début de la session. Chance : chance prévue de son équipe de gagner un set.</p>
     <div class="tn-tablewrap">
       <table class="tn-table">
         <thead><tr>
           <th class="tn-num" data-sort="index" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">#</button></th>
+          <th class="tn-num" data-sort="number" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Session</button></th>
           <th data-sort="date" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Date</button></th>
           <th data-sort="partner" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Partenaire</button></th>
           <th data-sort="opponents" data-sort-first="asc" aria-sort="none"><button type="button" class="tn-sort">Adversaires</button></th>
@@ -115,11 +116,11 @@
 </div>
 </main>
 <script src="d3.v7.min.js"></script>
-<script src="js/format.js?v=1.13"></script>
-<script src="js/data.js?v=1.13"></script>
-<script src="js/stats.js?v=1.13"></script>
-<script src="js/ui.js?v=1.13"></script>
-<script src="js/charts.js?v=1.13"></script>
-<script src="js/player-page.js?v=1.13"></script>
+<script src="js/format.js?v=1.14"></script>
+<script src="js/data.js?v=1.14"></script>
+<script src="js/stats.js?v=1.14"></script>
+<script src="js/ui.js?v=1.14"></script>
+<script src="js/charts.js?v=1.14"></script>
+<script src="js/player-page.js?v=1.14"></script>
 </body>
 </html>

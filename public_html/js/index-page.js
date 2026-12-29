@@ -108,7 +108,7 @@ Ui.startPage((league) => {
       date.append(warning);
     }
     tr.append(
-      Ui.numberCell(s.number), date, teamCell(s.a), teamCell(s.b),
+      Ui.sessionCell(s.number), date, teamCell(s.a), teamCell(s.b),
       Ui.numberCell(Format.score(s.a.fullSets[0]) || '—'), Ui.numberCell(Format.score(s.a.fullSets[1]) || '—'),
       Ui.numberCell(Format.score(s.a.partial) || '—')
     );

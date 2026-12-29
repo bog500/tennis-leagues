@@ -24,7 +24,8 @@ const Format = (() => {
     return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
   }
 
-  const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
+  // 1er, 2e… ; "1re" for a feminine word (sa 1re session).
+  const ordinal = (n, feminine = false) => (n === 1 ? (feminine ? '1re' : '1er') : `${n}e`);
   const plural = (n, word, pluralWord) => `${n} ${n > 1 ? (pluralWord || word + 's') : word}`;
 
   // A won-lost record: "5W-3L", with "-1T" for ties.

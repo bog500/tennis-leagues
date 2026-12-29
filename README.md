@@ -8,8 +8,9 @@ Le site est dans `public_html/` et se publie automatiquement sur GitHub Pages à
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Page principale : classements, graphiques, duos et sessions. Chaque nom ouvre la fiche du joueur. |
+| `index.html` | Page principale : classements, graphiques, duos et sessions. Chaque nom ouvre la fiche du joueur, chaque numéro de session la page de la session. |
 | `player.html?id=PlayerId` | Fiche d'un joueur : points, évolution de ses % et de son rang, statistiques, faits marquants, partenaires, adversaires et sessions. |
+| `session.html?n=17` | Page d'une session : résultat et points de chaque set, prévisions faites avant la session, les quatre joueurs avant → après, ce que les duos avaient fait ensemble, face-à-face. |
 | `matchups.html` | Former les équipes d'une soirée : on coche les joueurs présents (un multiple de 4), le site propose des matchs de 2 contre 2 serrés, avec la chance de chaque équipe ; on peut changer les équipes. |
 | `config.json` | Réglages de la ligue (voir plus bas). |
 | `scores.csv` | Résultats, mis à jour automatiquement depuis le classeur Google. |
@@ -32,24 +33,35 @@ de lire `config.json`, `scores.csv` et `player.csv` : elles lisent alors `donnee
 ## Le code
 
 Le JavaScript est écrit en anglais (noms et commentaires) ; les textes affichés restent en français.
-Les deux pages chargent les mêmes fichiers, dans cet ordre, puis le leur :
+Les pages chargent les mêmes fichiers, dans cet ordre, puis le leur :
 
 | Fichier | Rôle |
 |---|---|
 | `js/format.js` | `Format` : nombres, pourcentages, points et dates écrits à la française. |
 | `js/data.js` | `Data` : lit `config.json`, `scores.csv` et `player.csv` (ou `donnees.js` depuis le disque). |
-| `js/stats.js` | `Stats` : tous les calculs (sessions, système de points, classements, duos, fiche d'un joueur, ligne de tendance). Ne touche pas à la page. |
-| `js/ui.js` | `Ui` : éléments de page, liens vers les fiches, cellules de tableau, tableaux triables, démarrage d'une page. |
+| `js/stats.js` | `Stats` : tous les calculs (sessions, système de points, classements, duos, fiche d'un joueur, page d'une session, ligne de tendance). Ne touche pas à la page. |
+| `js/ui.js` | `Ui` : éléments de page, liens vers les fiches et les sessions, cellules de tableau, tableaux triables, démarrage d'une page. |
 | `js/charts.js` | `Charts` : ce que les graphiques ont en commun (axes, axe des mois, repère du pointeur, infobulle). |
 | `js/teams.js` | `Teams` : propose les équipes d'une soirée (voir plus bas). Ne touche pas à la page. |
 | `js/index-page.js` | La page principale. |
 | `js/player-page.js` | La fiche d'un joueur. |
+| `js/session-page.js` | La page d'une session. |
 | `js/matchups-page.js` | La page « Former les équipes ». |
 
-Le déroulement est le même sur les deux pages : `Ui.startPage` charge les fichiers, `Stats.computeLeague` calcule toute la ligue,
+Le déroulement est le même sur toutes les pages : `Ui.startPage` charge les fichiers, `Stats.computeLeague` calcule toute la ligue,
 puis le code de la page remplit les sections et dessine les graphiques (redessinés quand la largeur change).
 Dans le HTML, `data-config="league.title"` affiche une valeur de `config.json`, `data-value="…"` une valeur remplie par le code de la page,
 et `data-sort="…"` sur un en-tête de tableau indique la valeur utilisée pour trier la colonne.
+
+## Page d'une session (session.html)
+
+- L'adresse donne le numéro de la session, dans l'ordre de la feuille : `session.html?n=17`, le même numéro que dans le tableau
+  « Toutes les sessions ». Sur la fiche d'un joueur, la colonne « Session » donne ce numéro (la colonne « # » reste sa 1re, 2e… session).
+  Si une ligne est insérée plus haut dans la feuille, les numéros suivants se décalent, comme dans le tableau.
+- Prévisions : calculées avec les points de chacun au début de la session, exactement comme le système de points
+  (chance de gagner un set, chances sur 2 sets, ce qu'un set pouvait rapporter ou coûter).
+- Points de chaque set : la variation de la session découpée set par set (avec une décimale ; le total est arrondi comme ailleurs).
+- Joueurs : points, rangs et % de jeux juste avant et juste après la session. Duos et face-à-face : seulement les sessions d'avant.
 
 ## Former les équipes (matchups.html)
 
@@ -120,10 +132,10 @@ Le workflow `.github/workflows/scores.yml` vérifie l'onglet **Match Entry** du 
 ## Version de l'application
 
 La version de l'application et la date de publication de son code sont dans `config.json` (`app.version`, `app.date`)
-et s'affichent en bas des pages, par exemple `Version de l'application 1.13 - 26 décembre 2026`.
+et s'affichent en bas des pages, par exemple `Version de l'application 1.14 - 29 décembre 2026`.
 
 - Elles changent seulement quand on publie un changement de code (1.0, 1.1, 1.2…).
-- Le même numéro termine les liens des fichiers CSS et JS dans `index.html`, `player.html` et `matchups.html` (par exemple `js/player-page.js?v=1.13`) :
+- Le même numéro termine les liens des fichiers CSS et JS dans `index.html`, `player.html`, `session.html` et `matchups.html` (par exemple `js/player-page.js?v=1.14`) :
   changez-le aussi à chaque nouvelle version, pour que les navigateurs prennent les nouveaux fichiers au lieu de ceux en cache.
 - Les données sont séparées : publier seulement un nouveau `scores.csv` ne change ni le numéro ni la date.
   La date des résultats est affichée en haut de la page (« Résultats à jour au… »).
@@ -132,6 +144,7 @@ et s'affichent en bas des pages, par exemple `Version de l'application 1.13 - 26
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.14 | 29 décembre 2026 | Nouvelle page de chaque session (session.html?n=…) : résultat et points de chaque set, prévisions faites avant la session, joueurs avant → après, duos et face-à-face ; numéros de session cliquables sur la page principale et sur les fiches (nouvelle colonne « Session ») |
 | 1.13 | 26 décembre 2026 | Nouvelle page « Former les équipes » (matchups.html) : joueurs présents, matchs serrés proposés, chances de chaque équipe, curseur « Nouveaux duos », équipes modifiables |
 | 1.12 | 24 décembre 2026 | Code JavaScript réécrit, plus simple et en anglais (format, data, stats, ui, charts, une page par fichier) ; mêmes pages, mêmes chiffres |
 | 1.11 | 24 décembre 2026 | Fiche du joueur : le 1er de chaque mois sous les graphiques d'évolution des points et des pourcentages, comme sur la page principale ; les pages s'ouvrent de nouveau par double-clic (copie des données dans donnees.js) |

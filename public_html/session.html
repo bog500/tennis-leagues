@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session</title>
+<meta name="description" content="Une session de la ligue de tennis en double : résultat, prévisions avant la session, joueurs et duos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%BE%3C/text%3E%3C/svg%3E">
+<!--
+  One session's page: session.html?n=17 (the number of the session, in the order of the sheet).
+  Same files as the other pages; js/session-page.js fills it. Sections marked data-if-found
+  stay hidden until the session is found.
+-->
+<link rel="stylesheet" href="css/theme.css?v=1.14">
+<link rel="stylesheet" href="css/page.css?v=1.14">
+</head>
+<body>
+<main id="page">
+<div class="tn tn-session">
+  <header>
+    <nav class="tn-nav">
+      <a class="tn-back" href="index.html">← Classement</a>
+      <div class="tn-session-nav">
+        <a class="tn-step" id="previous-session" hidden></a>
+        <select class="tn-select" id="session-picker" aria-label="Voir une autre session"></select>
+        <a class="tn-step" id="next-session" hidden></a>
+      </div>
+    </nav>
+    <p class="tn-league-name" data-config="league.title"></p>
+    <h1 class="tn-title" id="session-title">—</h1>
+    <p class="tn-status" id="session-status"></p>
+  </header>
+
+  <div id="session-message"><p class="tn-message">Chargement…</p></div>
+
+  <section class="tn-card" id="result-card" data-if-found hidden>
+    <h2 class="tn-h2">Résultat</h2>
+    <p class="tn-note">Jeux de chaque équipe dans chaque set, en gras pour le set gagné. Sous chaque score : les points que ce set a fait gagner ou perdre à chaque joueur de l'équipe. Points : le total de la session.</p>
+    <div class="tn-tablewrap tn-tablewrap-short">
+      <table class="tn-table tn-scoreboard">
+        <thead><tr>
+          <th>Équipe</th>
+          <th class="tn-num">Set 1</th>
+          <th class="tn-num">Set 2</th>
+          <th class="tn-num">Set partiel</th>
+          <th class="tn-num">Jeux</th>
+          <th class="tn-num">Points</th>
+        </tr></thead>
+        <tbody id="scoreboard"></tbody>
+      </table>
+    </div>
+    <p class="tn-lede" id="result-text"></p>
+  </section>
+
+  <section class="tn-card" id="forecast-card" data-if-found hidden>
+    <h2 class="tn-h2">Prévisions avant la session</h2>
+    <p class="tn-note">Calculées avec les points de chacun au début de la session, comme dans le système de points : la force d'une équipe est la moyenne des points de ses deux joueurs, et l'écart de force donne la chance de gagner un set.</p>
+    <div class="tn-match" id="forecast-teams"></div>
+    <div class="tn-odds" id="forecast-odds" role="img"></div>
+    <div class="tn-odds-labels" id="forecast-odds-labels"></div>
+    <p class="tn-odds-detail" id="forecast-detail"></p>
+    <p class="tn-lede" id="forecast-verdict"></p>
+
+    <h3 class="tn-h3">Ce que pouvait rapporter un set</h3>
+    <p class="tn-note" id="stakes-note"></p>
+    <div class="tn-tablewrap tn-tablewrap-short">
+      <table class="tn-table">
+        <thead><tr>
+          <th>Équipe</th>
+          <th class="tn-num">Gagné 7-6</th>
+          <th class="tn-num">Gagné 6-0</th>
+          <th class="tn-num">Perdu 6-7</th>
+          <th class="tn-num">Perdu 0-6</th>
+          <th class="tn-num">Partiel gagné</th>
+          <th class="tn-num">Partiel perdu</th>
+        </tr></thead>
+        <tbody id="stakes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tn-card" id="players-card" data-if-found hidden>
+    <h2 class="tn-h2">Les joueurs, avant → après</h2>
+    <p class="tn-note">Chaque valeur juste avant la session, puis juste après. Sa session : la combientième session du joueur. Rangs : parmi les joueurs classés (au moins <span data-value="minSessions">—</span> sessions) ; un tiret si le joueur n'était pas encore classé.</p>
+    <div class="tn-tablewrap tn-tablewrap-short">
+      <table class="tn-table">
+        <thead><tr>
+          <th>Joueur</th>
+          <th class="tn-num">Sa session</th>
+          <th class="tn-num">Points</th>
+          <th class="tn-num">Rang (points)</th>
+          <th class="tn-num">% de jeux</th>
+          <th class="tn-num">Rang (%)</th>
+        </tr></thead>
+        <tbody id="session-players"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tn-card" id="duos-card" data-if-found hidden>
+    <h2 class="tn-h2">Les duos avant la session</h2>
+    <p class="tn-note">Ce que chaque duo avait fait ensemble avant cette session.</p>
+    <div class="tn-duo-boxes" id="duo-boxes"></div>
+
+    <h3 class="tn-h3">Face à face</h3>
+    <p class="tn-note">Avant cette session : combien de fois chaque joueur de l'équipe A avait affronté chaque joueur de l'équipe B, et les sets complets gagnés-perdus du point de vue du joueur de l'équipe A.</p>
+    <div class="tn-tablewrap tn-tablewrap-short">
+      <table class="tn-table tn-face-to-face">
+        <thead><tr id="face-to-face-head"></tr></thead>
+        <tbody id="face-to-face"></tbody>
+      </table>
+    </div>
+    <p class="tn-lede" id="meetings"></p>
+  </section>
+
+  <p class="tn-version" id="version"></p>
+</div>
+</main>
+<script src="d3.v7.min.js"></script>
+<script src="js/format.js?v=1.14"></script>
+<script src="js/data.js?v=1.14"></script>
+<script src="js/stats.js?v=1.14"></script>
+<script src="js/ui.js?v=1.14"></script>
+<script src="js/session-page.js?v=1.14"></script>
+</body>
+</html>

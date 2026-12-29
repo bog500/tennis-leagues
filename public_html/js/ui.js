@@ -42,17 +42,36 @@ const Ui = (() => {
 
   const playerCell = (name, id) => { const td = el('td'); td.append(playerLink(name, id)); return td; };
 
+  // ---- Sessions ----
+
+  const sessionUrl = (number) => `session.html?n=${number}`;
+
+  // A link to a session's page; the text is the session number unless another one is given.
+  function sessionLink(number, text = String(number)) {
+    const link = el('a', 'tn-session-link', text);
+    link.href = sessionUrl(number);
+    if (text === String(number)) link.setAttribute('aria-label', `Session ${number}`);
+    return link;
+  }
+
+  const sessionCell = (number) => { const td = el('td', 'tn-num'); td.append(sessionLink(number)); return td; };
+
   // ---- Common table cells ----
 
-  // A rank, or a dash with a "Not Ranked" tooltip.
-  function rankCell(rank) {
-    if (rank != null) return numberCell(rank);
-    const td = el('td', 'tn-num');
+  // A dash with a "Not Ranked" tooltip, for a player without a rank.
+  function notRanked() {
     const mark = el('span', 'tn-not-ranked', '–');
     mark.dataset.tip = 'Not Ranked';
     mark.tabIndex = 0;
     mark.setAttribute('aria-label', 'Not Ranked');
-    td.append(mark);
+    return mark;
+  }
+
+  // A rank, or the "Not Ranked" dash.
+  function rankCell(rank) {
+    if (rank != null) return numberCell(rank);
+    const td = el('td', 'tn-num');
+    td.append(notRanked());
     return td;
   }
 
@@ -159,5 +178,5 @@ const Ui = (() => {
     if (redraw) redrawOnResize(redraw);
   }
 
-  return { el, cell, numberCell, trendClass, signedCell, playerUrl, playerLink, playerLinks, playerCell, rankCell, percentCell, pointsWithDateCell, sortableTable, showValues, startPage };
+  return { el, cell, numberCell, trendClass, signedCell, playerUrl, playerLink, playerLinks, playerCell, sessionUrl, sessionLink, sessionCell, notRanked, rankCell, percentCell, pointsWithDateCell, sortableTable, showValues, startPage };
 })();

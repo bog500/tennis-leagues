@@ -41,6 +41,18 @@ const Stats = (() => {
     return 1 / (1 + Math.pow(10, (b - a) / settings.scale));
   }
 
+  // Points a team wins with one full set (negative when it loses the set), given its chance to win a
+  // set: the winner gets more when it was not expected to win, plus 10 % per game of margin beyond the first.
+  function fullSetPoints(settings, chance, own, other) {
+    const marginBonus = 1 + settings.marginBonusPerGame * (Math.max(1, Math.abs(own - other)) - 1);
+    return settings.pointsPerSet * marginBonus * ((own > other ? 1 : 0) - chance);
+  }
+
+  // Same for a partial set, at a reduced weight: result is 1 (won), 0.5 (tie) or 0 (lost).
+  function partialSetPoints(settings, chance, result) {
+    return settings.pointsPerSet * settings.partialSetWeight * (result - chance);
+  }
+
   // Points won by beating an equal team by this many games (used in the explanation of the system).
   function equalTeamGain(settings, margin) {
     return Math.round(settings.pointsPerSet * (1 + settings.marginBonusPerGame * (margin - 1)) * 0.5);
@@ -125,14 +137,10 @@ const Stats = (() => {
 
       let changeA = 0, setsWonA = 0, setsWonB = 0;
       for (const [x, y] of session.a.fullSets.filter(Boolean)) {
-        const wonA = x > y ? 1 : 0;
-        if (wonA) setsWonA++; else setsWonB++;
-        const marginBonus = 1 + settings.marginBonusPerGame * (Math.max(1, Math.abs(x - y)) - 1);
-        changeA += settings.pointsPerSet * marginBonus * (wonA - chanceA);
+        if (x > y) setsWonA++; else setsWonB++;
+        changeA += fullSetPoints(settings, chanceA, x, y);
       }
-      if (session.a.partial) {
-        changeA += settings.pointsPerSet * settings.partialSetWeight * (session.a.partialResult - chanceA);
-      }
+      if (session.a.partial) changeA += partialSetPoints(settings, chanceA, session.a.partialResult);
 
       // The history keeps values to the hundredth; the running points stay exact.
       const newPoints = [];
@@ -424,6 +432,97 @@ const Stats = (() => {
     };
   }
 
+  // ---- One session ----
+
+  // Everything the session page shows: the forecast made from the points at the start of the session,
+  // the points each set brought, the four players just before and just after the session, and what
+  // the two duos had done before it. "number" is the session number (sheet order).
+  function sessionReport(league, number) {
+    const { sessions, history, settings } = league;
+    const session = sessions[number - 1];
+    if (!session) return null;
+    const earlier = sessions.slice(0, number - 1);
+    const lines = new Map(history.filter((h) => h.session === number).map((h) => [h.name, h]));
+    const namesOf = (side) => side.players.map((p) => p.name);
+    const plays = (s, name) => [...s.a.players, ...s.b.players].some((p) => p.name === name);
+    const sideWith = (s, name) => sidesOf(s).find(([side]) => side.players.some((p) => p.name === name));
+
+    // ---- Forecast: chance of team A to win a set, from the points at the start of the session ----
+    const chanceA = lines.get(session.a.players[0].name).chance / 100;
+    const stakes = (chance) => ({
+      winClose: fullSetPoints(settings, chance, 7, 6), winBagel: fullSetPoints(settings, chance, 6, 0),
+      loseClose: fullSetPoints(settings, chance, 6, 7), loseBagel: fullSetPoints(settings, chance, 0, 6),
+      partialWin: partialSetPoints(settings, chance, 1), partialLoss: partialSetPoints(settings, chance, 0)
+    });
+
+    // ---- Points each set brought to team A (team B got the opposite) ----
+    const setPoints = session.a.fullSets.map((set) => (set ? fullSetPoints(settings, chanceA, set[0], set[1]) : null));
+    const partialPoints = session.a.partial ? partialSetPoints(settings, chanceA, session.a.partialResult) : null;
+
+    // ---- The four players, just before and just after the session ----
+    const pointsBefore = pointsRanking(history.filter((h) => h.session < number), settings);
+    const pointsAfter = pointsRanking(history.filter((h) => h.session <= number), settings);
+    const percentBefore = percentRanking(earlier, settings.minSessions);
+    const percentAfter = percentRanking(sessions.slice(0, number), settings.minSessions);
+    const rowOf = (rows, name) => rows.find((r) => r.name === name) || null;
+    const players = [['A', session.a], ['B', session.b]].flatMap(([team, side]) => side.players.map((p) => {
+      const h = lines.get(p.name);
+      const before = rowOf(pointsBefore, p.name), after = rowOf(pointsAfter, p.name);
+      const pctBefore = rowOf(percentBefore, p.name), pctAfter = rowOf(percentAfter, p.name);
+      return {
+        name: p.name, id: p.id, team,
+        nth: sessions.slice(0, number).filter((s) => plays(s, p.name)).length, // this is their nth session
+        pointsBefore: h.before, change: h.change, pointsAfter: h.after,
+        rankBefore: before ? before.rank : null, rankAfter: after.rank,
+        gamesPctBefore: pctBefore ? pctBefore.gamesPct : null, gamesPctAfter: pctAfter.gamesPct,
+        percentRankBefore: pctBefore ? pctBefore.rank : null, percentRankAfter: pctAfter.rank
+      };
+    }));
+    const rankedCount = (rows) => rows.filter((r) => r.ranked).length;
+
+    // ---- The two duos: their sessions together before this one ----
+    function duoBefore(side) {
+      const names = namesOf(side), label = duoLabel(names);
+      const total = emptyTotal({ label, names });
+      for (const s of earlier) {
+        for (const [own, opponents] of sidesOf(s)) if (duoLabel(namesOf(own)) === label) addResults(total, s, own, opponents);
+      }
+      const points = history.filter((h) => h.session < number && h.name === names[0] && h.partner === names[1]).reduce((t, h) => t + h.change, 0);
+      return { ...withPercentages(total), setsLost: total.setsPlayed - total.setsWon, points: Math.round(points) };
+    }
+
+    // Earlier sessions between these same two teams, seen from team A.
+    const labelA = duoLabel(namesOf(session.a)), labelB = duoLabel(namesOf(session.b));
+    const meetings = earlier.flatMap((s) => {
+      const found = sidesOf(s).find(([own, opponents]) => duoLabel(namesOf(own)) === labelA && duoLabel(namesOf(opponents)) === labelB);
+      return found ? [{ number: s.number, date: s.date, side: found[0], opponents: found[1] }] : [];
+    });
+
+    // Each player of team A against each player of team B, before this session (from the team A player's side).
+    const faceToFace = session.a.players.map((pa) => session.b.players.map((pb) => {
+      const r = { sessions: 0, setsWon: 0, setsLost: 0 };
+      for (const s of earlier) {
+        const found = sideWith(s, pa.name);
+        if (found && found[1].players.some((p) => p.name === pb.name)) { r.sessions++; r.setsWon += found[0].setsWon; r.setsLost += found[1].setsWon; }
+      }
+      return r;
+    }));
+
+    const date = Format.parseDate(session.date)?.key;
+    return {
+      number, session, settings, chanceA,
+      stakes: { a: stakes(chanceA), b: stakes(1 - chanceA) },
+      setPoints, partialPoints,
+      players,
+      ranked: { pointsBefore: rankedCount(pointsBefore), pointsAfter: rankedCount(pointsAfter), percentBefore: rankedCount(percentBefore), percentAfter: rankedCount(percentAfter) },
+      duos: { a: duoBefore(session.a), b: duoBefore(session.b) },
+      meetings, faceToFace,
+      sameEvening: sessions.filter((s) => s !== session && date != null && Format.parseDate(s.date)?.key === date),
+      previous: number > 1 ? number - 1 : null,
+      next: number < sessions.length ? number + 1 : null
+    };
+  }
+
   // ---- Trend line ----
 
   // Smoothed curve through a player's points (local regression, "LOESS"). Around each session, a small
@@ -454,5 +553,5 @@ const Stats = (() => {
     };
   }
 
-  return { computeLeague, playerProfile, smoothTrend, equalTeamGain, setChance, duoLabel, partnerCounts };
+  return { computeLeague, playerProfile, sessionReport, smoothTrend, equalTeamGain, setChance, duoLabel, partnerCounts };
 })();

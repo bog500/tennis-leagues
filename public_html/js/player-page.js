@@ -51,7 +51,7 @@ Ui.startPage((league) => {
     const strengths = Ui.numberCell(`${Format.points(s.strength)} `);
     strengths.append(el('span', 'tn-strength', `vs ${Format.points(s.opponentStrength)}`));
     tr.append(
-      Ui.numberCell(s.index), Ui.cell(Format.shortDate(s.date)), Ui.playerCell(s.partner.name, s.partner.id), opponents,
+      Ui.numberCell(s.index), Ui.sessionCell(s.number), Ui.cell(Format.shortDate(s.date)), Ui.playerCell(s.partner.name, s.partner.id), opponents,
       setCell(s.fullSets[0]), setCell(s.fullSets[1]), setCell(s.partial), strengths,
       Ui.numberCell(`${Format.number(s.chance, 0)} %`), Ui.signedCell(s.change), Ui.numberCell(Format.points(s.after))
     );
@@ -300,7 +300,7 @@ function playerPercentChart(profile, league) {
       tooltip.hide();
       legend.hidden = true;
       message.hidden = false;
-      message.textContent = `Pas encore de rang : il apparaîtra après sa ${Format.ordinal(minSessions)} session (${Format.plural(n, 'session jouée', 'sessions jouées')}). Choisissez « Valeur en % » pour voir ses pourcentages.`;
+      message.textContent = `Pas encore de rang : il apparaîtra après sa ${Format.ordinal(minSessions, true)} session (${Format.plural(n, 'session jouée', 'sessions jouées')}). Choisissez « Valeur en % » pour voir ses pourcentages.`;
       return;
     }
     legend.hidden = false;
@@ -321,7 +321,7 @@ function playerPercentChart(profile, league) {
       y = d3.scaleLinear([1, lowest], [top, bottom - 10]);
       const every = Math.max(1, Math.ceil(18 / ((bottom - 10 - top) / (lowest - 1))));
       ticks = d3.range(1, lowest + 1).filter((t) => (t - 1) % every === 0);
-      format = Format.ordinal;
+      format = (rank) => Format.ordinal(rank);
     } else {
       // Scale fitted to the values, in tens (or twenties), always including the 50 % line.
       const values = points.flatMap((p) => series.map((s) => valueOf(p, s))).filter((v) => v != null);
